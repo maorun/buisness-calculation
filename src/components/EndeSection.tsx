@@ -28,6 +28,10 @@ import {
 } from "@/lib/calculations/gesamtvergleich";
 import { VergleichsDiagramm } from "./VergleichsDiagramm";
 import { EingabeWarnungen } from "./EingabeWarnungen";
+import {
+  erstelleFamilyFoundationPayload,
+  erstelleFamilyFoundationUrl,
+} from "@/lib/calculations/stiftungTransfer";
 
 function InputField({
   label,
@@ -148,6 +152,23 @@ export function EndeSection() {
   const bereich2GesamtNetto = bereich2Ergebnisse[0]?.nettogewinn ?? (bereich2KonsumVorTilgung + bereich2FlexibleTilgung);
   const bereich2ZielDiff = bereich2GesamtNetto - zielnettoBereich2;
   const gesamtvergleich = berechneGesamtvergleichKpi(betrieb, ende.laufzeitJahre, ergebnisse, betriebsErgebnisse);
+  const [stiftungCopyStatus, setStiftungCopyStatus] = React.useState<"idle" | "success" | "error">("idle");
+  const stiftungPayload = React.useMemo(
+    () => erstelleFamilyFoundationPayload(betrieb, ende, gesamtvergleich, ergebnisse),
+    [betrieb, ende, gesamtvergleich, ergebnisse]
+  );
+  const stiftungUrl = React.useMemo(
+    () => erstelleFamilyFoundationUrl(stiftungPayload),
+    [stiftungPayload]
+  );
+  const handleCopyStiftungPayload = async () => {
+    try {
+      await navigator.clipboard.writeText(JSON.stringify(stiftungPayload, null, 2));
+      setStiftungCopyStatus("success");
+    } catch {
+      setStiftungCopyStatus("error");
+    }
+  };
   const overlayProzentText = formatSignedPercent(gesamtvergleich.vorteilProzent);
   const vergleichsZeitreihe = React.useMemo(
     () => berechneGesamtvergleichZeitreihe(betrieb, ende.laufzeitJahre, ergebnisse, betriebsErgebnisse),
@@ -898,6 +919,41 @@ export function EndeSection() {
           <p className="text-base font-bold text-green-800">
             {benefitsSteuerersparnis.toLocaleString("de-DE", { minimumFractionDigits: 2 })} €
           </p>
+        </div>
+      </div>
+
+      {/* Transfer to Familienstiftung */}
+      <div className="bg-indigo-50 border border-indigo-200 rounded-xl p-4 md:p-5">
+        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+          <div>
+            <h3 className="text-sm font-semibold text-indigo-950">Übertragung an Familienstiftung</h3>
+            <p className="text-xs text-indigo-800 mt-1">
+              Übergibt das verbleibende GmbH-Nettovermögen ({stiftungPayload.initialCapital.toLocaleString("de-DE", { minimumFractionDigits: 2 })} €)
+              sowie ETF-Rendite ({stiftungPayload.etfReturnRate} %) und Inflation ({stiftungPayload.inflationRate} %) an{" "}
+              <code className="rounded bg-indigo-100 px-1 py-0.5">maorun/family-foundation</code>.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={stiftungUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center rounded-lg bg-indigo-600 px-3 py-2 text-xs font-semibold text-white hover:bg-indigo-700 transition-colors"
+            >
+              In Familienstiftung-Rechner öffnen ↗
+            </a>
+            <button
+              type="button"
+              onClick={handleCopyStiftungPayload}
+              className="inline-flex items-center rounded-lg border border-indigo-300 bg-white px-3 py-2 text-xs font-semibold text-indigo-800 hover:bg-indigo-100 transition-colors"
+            >
+              {stiftungCopyStatus === "success"
+                ? "Stiftungsdaten kopiert"
+                : stiftungCopyStatus === "error"
+                  ? "Kopieren fehlgeschlagen"
+                  : "Stiftungsdaten als JSON kopieren"}
+            </button>
+          </div>
         </div>
       </div>
 
