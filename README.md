@@ -35,6 +35,7 @@ Ein interaktiver Rechner für den **Vermögensaufbau via GmbH**. Das Tool hilft 
 - **Bereich 1** mit Schiebereglern für GF-Gehalt im Midijob-Korridor und **Teil-Tilgung**, damit Zielnetto gemeinsam mit den Darlehenszinsen getroffen werden kann
 - Berechnung der persönlichen Steuerbelastung (Einkommensteuer, Solidaritätszuschlag, Abgeltungsteuer)
 - **Jahresergebnisse** der Entnahmephase
+- **Übertragung an Familienstiftung**: Übergabe des verbleibenden GmbH-Nettovermögens sowie von Rendite-, Inflations- und Steuerjahr-Parametern an [`maorun/family-foundation`](https://family-foundation.vercel.app) per Link oder JSON-Export
 
 ---
 
