@@ -24,7 +24,7 @@ import {
   berechneDienstwagenGmbhKosten,
   berechneRealwert,
 } from "@/lib/calculations/betrieb";
-import { getSteuerjahrParameter } from "@/lib/parameters";
+import { DEFAULT_STEUERJAHR, getSteuerjahrParameter } from "@/lib/parameters";
 import { InvestitionsPosition } from "@/lib/types";
 import {
   berechneGesamtvergleichKpi,
@@ -448,9 +448,9 @@ export function BetriebSection() {
           Wählen Sie das Referenzjahr für Grundfreibetrag (ESt-Tarif), GKV-Beitragsbemessungsgrenze, GKV-Zusatzbeitrag, Midijob-Untergrenze und Basiszins:
         </p>
         <div className="flex flex-wrap gap-3 mb-4">
-          {([2024, 2025, 2026] as const).map((jahr) => {
+          {([2024, 2025, 2026, 2027] as const).map((jahr) => {
             const p = getSteuerjahrParameter(jahr, betrieb.anzahlKinder);
-            const isSelected = (betrieb.steuerjahr ?? 2025) === jahr;
+            const isSelected = (betrieb.steuerjahr ?? DEFAULT_STEUERJAHR) === jahr;
             return (
               <button
                 key={jahr}

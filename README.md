@@ -39,9 +39,9 @@ Ein interaktiver Rechner für den **Vermögensaufbau via GmbH**. Das Tool hilft 
 
 ---
 
-## Steuerparameter (Stand 2024)
+## Steuerparameter (Stand 2026/2027)
 
-Die vollständige, im Rechner verwendete Dokumentation ist direkt über **Steuerannahmen** im Header abrufbar. Dort sind auch die jahresabhängigen Werte für 2025 und 2026 sowie Modellregeln und die Änderungspflege aufgeführt.
+Die vollständige, im Rechner verwendete Dokumentation ist direkt über **Steuerannahmen** im Header abrufbar. Dort sind auch die jahresabhängigen Werte für 2024, 2025, 2026 und 2027 sowie Modellregeln und die Änderungspflege aufgeführt (Standardjahr: 2026).
 
 | Parameter | Wert |
 |---|---|
@@ -51,8 +51,20 @@ Die vollständige, im Rechner verwendete Dokumentation ist direkt über **Steuer
 | Gesamtbelastung GmbH | ca. 29,825 % |
 | Abgeltungsteuer | 25,00 % |
 | Abgeltungsteuer + SolZ | 26,375 % |
-| Basiszins 2024 | 2,29 % |
+| Basiszins 2026 (2027 vorläufig) | 3,20 % |
 | Teilfreistellung ETF-Verkauf (GmbH) | 80 % |
 | Teilfreistellung ETF (Privatperson) | 30 % |
+
+### Jahresabhängige Werte (2026 und 2027)
+
+| Parameter | 2026 | 2027 |
+|---|---|---|
+| Grundfreibetrag (§ 32a EStG) | 12.348 € | 12.348 € *(geltender Tarif; ESt-Reform 2027 noch offen)* |
+| Soli-Freigrenze (ESt) | 20.350 € | 20.350 € |
+| GKV-Beitragsbemessungsgrenze | 5.812,50 €/Monat (69.750 €/Jahr) | 6.375,00 €/Monat (76.500 €/Jahr) |
+| GKV-Zusatzbeitrag (Durchschnitt) | 2,90 % | 2,90 % |
+| Pflegeversicherung (Kinderlose) | 4,20 % | 4,50 % |
+| Midijob-Untergrenze (Minijob-Grenze) | 603 €/Monat (7.236 €/Jahr) | 633 €/Monat (7.596 €/Jahr) |
+| Basiszins (Vorabpauschale) | 3,20 % | 3,20 % *(vorläufig)* |
 
 Die Simulation setzt für die Gewerbesteuer einen kommunalen Durchschnitt von 14 % an und berücksichtigt keine Kirchensteuer. Die Vorabpauschale wird mit 70 % des Basiszinses berechnet. Freibeträge (insbesondere Grundfreibetrag und Sparer-Pauschbetrag) sowie Basiszins und Soli-Freigrenze werden je Steuerjahr in `src/lib/parameters.ts` gepflegt; die übrigen Steuersätze und Modellkonstanten stehen in `src/lib/calculations/steuer.ts`.

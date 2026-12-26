@@ -1,4 +1,5 @@
 import { BetriebState, JahresErgebnis, KostenPosition } from "../types";
+import { DEFAULT_STEUERJAHR } from "../parameters";
 
 export * from "./steuer";
 export * from "./etf";
@@ -95,7 +96,7 @@ export function berechneBetriebskostenPosten(
   handyConfig = DEFAULT_FIRMENHANDY_CONFIG,
   geschaeftsfuehrergehalt: number = 0,
   stillerGesellschafterKosten: number = 0,
-  steuerjahr: number = 2025
+  steuerjahr: number = DEFAULT_STEUERJAHR
 ): { label: string; wert: number }[] {
   const kostenPosten = kosten.map((kostenPosition) => ({
     label: kostenPosition.bezeichnung,
@@ -236,7 +237,7 @@ export function berechneBetriebsErgebnisse(state: BetriebState): JahresErgebnis[
       handyConfig,
       geschaeftsfuehrergehalt,
       stillerGesellschafterKosten,
-      state.steuerjahr ?? 2025
+      state.steuerjahr ?? DEFAULT_STEUERJAHR
     );
     if (iabJaehrlich > 0) {
       betriebskostenPosten.push({ label: "Investitionsabzugsbetrag (IAB)", wert: iabJaehrlich });

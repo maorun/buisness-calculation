@@ -196,7 +196,8 @@ export function berechneBavJaehrlich(benefits: BenefitConfig, steuerjahr: number
   const bbg = {
     2024: 90600,
     2025: 90600,
-    2026: 90600,
+    2026: 101400,
+    2027: 106200,
   }[steuerjahr] ?? DEFAULT_BAV_BBG_JAHR;
   const maxAllowed = bbg * MAX_BAV_BEITRAG_PROZENT;
   return Math.min(annualAmount, maxAllowed);
