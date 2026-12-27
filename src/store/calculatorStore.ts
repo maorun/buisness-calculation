@@ -20,6 +20,7 @@ import {
 import { berechneEndeErgebnisse, berechneHoldingSzenarioVergleich, HoldingSzenarioVergleich } from "@/lib/calculations/ende";
 import { berechneGesamtkosten } from "@/lib/calculations/gruendung";
 import { JahresErgebnis } from "@/lib/types";
+import { DEFAULT_STEUERJAHR } from "@/lib/parameters";
 
 function generateId(): string {
   return Math.random().toString(36).slice(2, 11);
@@ -49,7 +50,7 @@ const initialState: CalculatorState = {
     kosten: defaultGruendungskosten,
   },
   betrieb: {
-    steuerjahr: 2025,
+    steuerjahr: DEFAULT_STEUERJAHR,
     anzahlKinder: 0,
     startkapital: 12500,
     jaehrlicherCashZuschuss: 2400,

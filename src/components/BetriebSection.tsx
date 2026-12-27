@@ -10,7 +10,6 @@ import {
   DEFAULT_ZIELNETTO_GESELLSCHAFTER_BETRIEB,
   DEFAULT_GF_GEHALT_BETRIEB,
   DEFAULT_STILLER_GESELLSCHAFTER_CONFIG,
-  DEFAULT_ESSENSZUSCHUSS_PRO_TAG,
   DEFAULT_KAPITALERTRAGSTEUER_SATZ,
   DEFAULT_SPARERPAUSCHBETRAG,
   DEFAULT_KOERPERSCHAFTSTEUER_SATZ,
@@ -24,7 +23,7 @@ import {
   berechneDienstwagenGmbhKosten,
   berechneRealwert,
 } from "@/lib/calculations/betrieb";
-import { getSteuerjahrParameter } from "@/lib/parameters";
+import { DEFAULT_STEUERJAHR, getSteuerjahrParameter } from "@/lib/parameters";
 import { InvestitionsPosition } from "@/lib/types";
 import {
   berechneGesamtvergleichKpi,
@@ -301,12 +300,13 @@ export function BetriebSection() {
     gewinnerText = "Privat gewinnt";
   }
   const gesamtvergleich = berechneGesamtvergleichKpi(betrieb, ende.laufzeitJahre, endeErgebnisse, ergebnisse);
-  const formattedEssenszuschussReferenzwert = DEFAULT_ESSENSZUSCHUSS_PRO_TAG.toLocaleString("de-DE", {
+  const essenszuschussReferenzwert = getSteuerjahrParameter(betrieb.steuerjahr).essenszuschussMaxProTag;
+  const formattedEssenszuschussReferenzwert = essenszuschussReferenzwert.toLocaleString("de-DE", {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   });
   const mealSubsidyExceedsReferenceValue =
-    betrieb.benefits.essenszuschussProTag > DEFAULT_ESSENSZUSCHUSS_PRO_TAG;
+    betrieb.benefits.essenszuschussProTag > essenszuschussReferenzwert;
   const kapitalertragsteuerSatz = Math.max(
     0,
     Math.min(100, betrieb.kapitalertragsteuerSatz ?? DEFAULT_KAPITALERTRAGSTEUER_SATZ)
@@ -448,9 +448,9 @@ export function BetriebSection() {
           Wählen Sie das Referenzjahr für Grundfreibetrag (ESt-Tarif), GKV-Beitragsbemessungsgrenze, GKV-Zusatzbeitrag, Midijob-Untergrenze und Basiszins:
         </p>
         <div className="flex flex-wrap gap-3 mb-4">
-          {([2024, 2025, 2026] as const).map((jahr) => {
+          {([2024, 2025, 2026, 2027] as const).map((jahr) => {
             const p = getSteuerjahrParameter(jahr, betrieb.anzahlKinder);
-            const isSelected = (betrieb.steuerjahr ?? 2025) === jahr;
+            const isSelected = (betrieb.steuerjahr ?? DEFAULT_STEUERJAHR) === jahr;
             return (
               <button
                 key={jahr}
@@ -925,7 +925,7 @@ export function BetriebSection() {
                   >
                     <option value="benzin_diesel">Benzin / Diesel (1,0 % p.M.)</option>
                     <option value="hybrid">Hybrid / Plug-in (0,5 % p.M.)</option>
-                    <option value="elektro">Elektro-Auto (0,25 % bis 70k € BLP, darüber 0,5 % p.M.)</option>
+                    <option value="elektro">Elektro-Auto (0,25 % bis 100k € BLP, darüber 0,5 % p.M.)</option>
                   </select>
                 </div>
               </div>

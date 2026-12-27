@@ -46,7 +46,7 @@ export function Steuerannahmen() {
                 <h2 id="steuerannahmen-title" className="text-base font-semibold text-gray-900">
                   Steuerannahmen und Modellregeln
                 </h2>
-                <p className="mt-1 text-xs text-slate-600">Stand: 2025/2026 · Änderungen werden je Steuerjahr in den Parametern gepflegt.</p>
+                <p className="mt-1 text-xs text-slate-600">Stand: 2026/2027 · Änderungen werden je Steuerjahr in den Parametern gepflegt.</p>
               </div>
               <button type="button" onClick={() => setOpen(false)} className="text-sm font-semibold text-slate-500 hover:text-slate-800" aria-label="Schließen">
                 ×
@@ -82,8 +82,8 @@ export function Steuerannahmen() {
                 <table className="w-full text-left text-sm">
                   <thead><tr className="border-b text-xs text-slate-500"><th className="py-2 pr-4">Steuerjahr</th><th className="py-2 pr-4">Basiszins</th><th className="py-2 pr-4">Grundfreibetrag</th><th className="py-2">Soli-Freigrenze (ESt)</th></tr></thead>
                   <tbody>
-                    {[2024, 2025, 2026].map((jahr) => {
-                      const parameter = STEUERJAHR_PARAMETER[jahr as 2024 | 2025 | 2026];
+                    {([2024, 2025, 2026, 2027] as const).map((jahr) => {
+                      const parameter = STEUERJAHR_PARAMETER[jahr];
                       return <tr key={jahr} className="border-b border-slate-100"><td className="py-2 pr-4">{jahr}</td><td className="py-2 pr-4">{percent(parameter.basiszins)}</td><td className="py-2 pr-4">{euro(parameter.grundfreibetrag)}</td><td className="py-2">{euro(parameter.soliFreigrenzeEinkommensteuer)}</td></tr>;
                     })}
                   </tbody>
@@ -98,7 +98,7 @@ export function Steuerannahmen() {
                 <li>Die Vorabpauschale verwendet 70 % des jeweiligen Basiszinses; negative Werte werden nicht angesetzt.</li>
                 <li>ETF-Erträge werden nach Teilfreistellung besteuert; in der GmbH gilt die Körperschafts-Teilfreistellung von 80 %.</li>
                 <li>Die Simulation berücksichtigt keine Kirchensteuer, Solidaritätszuschlag-Freigrenzen bei Kapitalerträgen oder individuelle Steuerberatung.</li>
-                <li>Steuerjahr 2025 ist voreingestellt; 2025/2026-Werte sind Annahmen und können sich durch Gesetzesänderungen ändern.</li>
+                <li>Steuerjahr 2026 ist voreingestellt; 2027-Werte basieren auf den Sozialversicherungs-Rechengrößen 2027 sowie dem geltenden § 32a EStG und können sich durch Gesetzesänderungen (z. B. ESt-Reform 2027) oder den BMF-Basiszins noch ändern.</li>
               </ul>
             </section>
 

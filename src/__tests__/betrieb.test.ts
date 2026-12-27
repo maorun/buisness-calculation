@@ -1553,21 +1553,7 @@ describe("Dienstwagen calculations and checks", () => {
       expect(vorteil).toBe(3000);
     });
 
-    it("calculates 0.25%-Regelung for Elektro <= 70.000 € BLP", () => {
-      const vorteil = berechneDienstwagenGeldwerterVorteil({
-        aktiv: true,
-        bruttolistenpreis: 60000,
-        methode: "pauschal",
-        antriebsart: "elektro",
-        jaehrlicheGesamtkosten: 10000,
-        anteilPrivatProzent: 30,
-        entfernungWohnungArbeitsstaetteKm: 0,
-      });
-      // 60.000 € * 0.25% * 12 = 1.800 €/Jahr
-      expect(vorteil).toBe(1800);
-    });
-
-    it("calculates 0.5%-Regelung for Elektro > 70.000 € BLP", () => {
+    it("calculates 0.25%-Regelung for Elektro <= 100.000 € BLP", () => {
       const vorteil = berechneDienstwagenGeldwerterVorteil({
         aktiv: true,
         bruttolistenpreis: 80000,
@@ -1577,8 +1563,22 @@ describe("Dienstwagen calculations and checks", () => {
         anteilPrivatProzent: 30,
         entfernungWohnungArbeitsstaetteKm: 0,
       });
-      // 80.000 € * 0.5% * 12 = 4.800 €/Jahr
-      expect(vorteil).toBe(4800);
+      // 80.000 € * 0.25% * 12 = 2.400 €/Jahr
+      expect(vorteil).toBe(2400);
+    });
+
+    it("calculates 0.5%-Regelung for Elektro > 100.000 € BLP", () => {
+      const vorteil = berechneDienstwagenGeldwerterVorteil({
+        aktiv: true,
+        bruttolistenpreis: 110000,
+        methode: "pauschal",
+        antriebsart: "elektro",
+        jaehrlicheGesamtkosten: 10000,
+        anteilPrivatProzent: 30,
+        entfernungWohnungArbeitsstaetteKm: 0,
+      });
+      // 110.000 € * 0.5% * 12 = 6.600 €/Jahr
+      expect(vorteil).toBe(6600);
     });
 
     it("includes commute (Wohnung-Arbeitsstätte km * 0.03% * BLP)", () => {

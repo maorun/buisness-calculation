@@ -1,4 +1,4 @@
-export type Steuerjahr = 2024 | 2025 | 2026;
+export type Steuerjahr = 2024 | 2025 | 2026 | 2027;
 
 export interface SteuerjahrParameter {
   jahr: Steuerjahr;
@@ -25,6 +25,7 @@ export interface SteuerjahrParameter {
   midijobJahrMin: number;
   midijobJahrMax: number;
   basiszins: number;
+  essenszuschussMaxProTag: number;
 }
 
 export const STEUERJAHR_PARAMETER: Record<Steuerjahr, SteuerjahrParameter> = {
@@ -53,6 +54,7 @@ export const STEUERJAHR_PARAMETER: Record<Steuerjahr, SteuerjahrParameter> = {
     midijobJahrMin: 538 * 12, // 6456
     midijobJahrMax: 24000,
     basiszins: 0.0229,
+    essenszuschussMaxProTag: 7.23,
   },
   2025: {
     jahr: 2025,
@@ -79,39 +81,86 @@ export const STEUERJAHR_PARAMETER: Record<Steuerjahr, SteuerjahrParameter> = {
     midijobJahrMin: 556 * 12, // 6672
     midijobJahrMax: 24000,
     basiszins: 0.0253,
+    essenszuschussMaxProTag: 7.50,
   },
   2026: {
     jahr: 2026,
     bezeichnung: "Steuer- & Sozialwerte 2026",
     grundfreibetrag: 12348,
     zone1Max: 17799,
-    zone2Max: 69797,
+    zone2Max: 69878,
     spitzensteuerStart: 277825,
-    zone1A: 982.83,
+    zone1A: 914.51,
     zone1B: 1400,
-    zone2A: 204.3,
+    zone2A: 173.1,
     zone2B: 2397,
-    zone2C: 1127.35,
-    offset42: 11599.89,
-    offset45: 19934.64,
-    soliFreigrenzeEinkommensteuer: 20316,
+    zone2C: 1034.87,
+    offset42: 11135.63,
+    offset45: 19470.38,
+    soliFreigrenzeEinkommensteuer: 20350,
     soliMilderungFaktor: 0.119,
     gkvBemessungMonatMax: 5812.5,
     gkvBemessungJahrMax: 5812.5 * 12, // 69750
     gkvZusatzbeitrag: 0.029,
-    pvBeitragssatz: 0.040, // Pflegeversicherung für Kinderlose
-    gkvBeitragssatz: 0.146 + 0.029 + 0.040, // 21.5% (GKV + PV)
+    pvBeitragssatz: 0.042, // Pflegeversicherung für Kinderlose (3,6 % + 0,6 % Zuschlag)
+    gkvBeitragssatz: 0.146 + 0.029 + 0.042, // 21.7% (GKV + PV)
     midijobMonatMin: 603,
     midijobJahrMin: 603 * 12, // 7236
     midijobJahrMax: 24000,
-    basiszins: 0.0253,
+    basiszins: 0.032, // BMF-Schreiben vom 13.01.2026
+    essenszuschussMaxProTag: 7.67, // Sachbezugswert 4,57 € + 3,10 € Zuschuss
+  },
+  2027: {
+    jahr: 2027,
+    bezeichnung: "Steuer- & Sozialwerte 2027",
+    // Geltender § 32a EStG (ESt-Reformgesetz 2027 mit GFB 12.564 € Stand Ende 2026 noch im Gesetzgebungsverfahren)
+    grundfreibetrag: 12348,
+    zone1Max: 17799,
+    zone2Max: 69878,
+    spitzensteuerStart: 277825,
+    zone1A: 914.51,
+    zone1B: 1400,
+    zone2A: 173.1,
+    zone2B: 2397,
+    zone2C: 1034.87,
+    offset42: 11135.63,
+    offset45: 19470.38,
+    soliFreigrenzeEinkommensteuer: 20350,
+    soliMilderungFaktor: 0.119,
+    gkvBemessungMonatMax: 6375.0,
+    gkvBemessungJahrMax: 6375.0 * 12, // 76500
+    gkvZusatzbeitrag: 0.029, // BMG-Festlegung 2027: 2,9 %
+    pvBeitragssatz: 0.045, // Pflegeversicherung für Kinderlose ab 2027 (3,6 % + 0,9 % Zuschlag)
+    gkvBeitragssatz: 0.146 + 0.029 + 0.045, // 22.0% (GKV + PV)
+    midijobMonatMin: 633,
+    midijobJahrMin: 633 * 12, // 7596
+    midijobJahrMax: 24000,
+    basiszins: 0.032, // Vorläufiger Wert auf Basis 2026 (BMF-Bekanntgabe für 2027 erfolgt Anfang Januar)
+    essenszuschussMaxProTag: 7.80, // Sachbezugswert 4,70 € + 3,10 € Zuschuss
   },
 };
 
-export const DEFAULT_STEUERJAHR: Steuerjahr = 2025;
+export const DEFAULT_STEUERJAHR: Steuerjahr = 2026;
 
-export function berechnePvBeitragssatz(anzahlKinder: number = 0): number {
+export function berechnePvBeitragssatz(anzahlKinder: number = 0, jahr: Steuerjahr = DEFAULT_STEUERJAHR): number {
   const kinder = Math.max(0, Math.floor(anzahlKinder));
+  if (jahr >= 2026) {
+    // Allgemeiner PV-Beitragssatz 3,6 %; Kinderlosenzuschlag 0,6 % (2026) bzw. 0,9 % (ab 2027)
+    switch (kinder) {
+      case 0:
+        return jahr >= 2027 ? 0.045 : 0.042;
+      case 1:
+        return 0.036;
+      case 2:
+        return 0.0335;
+      case 3:
+        return 0.031;
+      case 4:
+        return 0.0285;
+      default:
+        return 0.026;
+    }
+  }
   switch (kinder) {
     case 0:
       return 0.040;
@@ -129,8 +178,9 @@ export function berechnePvBeitragssatz(anzahlKinder: number = 0): number {
 }
 
 export function getSteuerjahrParameter(jahr?: Steuerjahr, anzahlKinder?: number): SteuerjahrParameter {
-  const selected = jahr && STEUERJAHR_PARAMETER[selectedYear(jahr)] ? STEUERJAHR_PARAMETER[selectedYear(jahr)] : STEUERJAHR_PARAMETER[DEFAULT_STEUERJAHR];
-  const pvBeitragssatz = berechnePvBeitragssatz(anzahlKinder);
+  const resolvedYear = jahr ? selectedYear(jahr) : DEFAULT_STEUERJAHR;
+  const selected = STEUERJAHR_PARAMETER[resolvedYear];
+  const pvBeitragssatz = berechnePvBeitragssatz(anzahlKinder, resolvedYear);
   const gkvBeitragssatz = 0.146 + selected.gkvZusatzbeitrag + pvBeitragssatz;
   return {
     ...selected,
@@ -140,6 +190,6 @@ export function getSteuerjahrParameter(jahr?: Steuerjahr, anzahlKinder?: number)
 }
 
 function selectedYear(jahr: Steuerjahr): Steuerjahr {
-  if (jahr === 2024 || jahr === 2025 || jahr === 2026) return jahr;
+  if (jahr === 2024 || jahr === 2025 || jahr === 2026 || jahr === 2027) return jahr;
   return DEFAULT_STEUERJAHR;
 }

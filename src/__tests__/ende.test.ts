@@ -52,15 +52,15 @@ describe("berechneEinkommensteuer", () => {
 
 describe("berechneSoli", () => {
   it("returns 0 for low income tax (abolished for most)", () => {
-    // Soli threshold 19228 ESt for 2025 default
+    // Soli threshold 20350 ESt for 2026 default
     expect(berechneSoli(0)).toBe(0);
-    expect(berechneSoli(19228)).toBe(0);
+    expect(berechneSoli(20350)).toBe(0);
   });
 
   it("calculates Soli using Milderungszone (11.9% of excess over Soli-Freigrenze)", () => {
-    const est = 20000;
-    // 2025 default: (20000 - 19228) * 0.119 = 772 * 0.119 = 91.868 → Math.floor = 91
-    expect(berechneSoli(est)).toBe(91);
+    const est = 21000;
+    // 2026 default: (21000 - 20350) * 0.119 = 650 * 0.119 = 77.35 → Math.floor = 77
+    expect(berechneSoli(est)).toBe(77);
   });
 
   it("calculates 5.5% for high income tax above Milderungszone", () => {

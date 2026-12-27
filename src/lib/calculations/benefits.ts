@@ -30,7 +30,7 @@ export const DEFAULT_FIRMENHANDY_CONFIG: FirmenhandyConfig = {
   erstanschaffungJahr: 1,
 };
 
-export const ELEKTRO_AUTO_BLP_SCHWELLE = 70000;
+export const ELEKTRO_AUTO_BLP_SCHWELLE = 100000;
 
 export const DEFAULT_DIENSTWAGEN_CONFIG: DienstwagenConfig = {
   aktiv: false,
@@ -105,7 +105,7 @@ export function pruefeDienstwagenMoeglichkeit(config?: DienstwagenConfig): Diens
  * - Monthly rate factor:
  *   - Benzin/Diesel: 1.0% per month (12% p.a.)
  *   - Hybrid: 0.5% per month (6% p.a.)
- *   - Elektro: 0.25% per month (3% p.a.) if BLP <= 70.000 €, else 0.5% per month (6% p.a.)
+ *   - Elektro: 0.25% per month (3% p.a.) if BLP <= 100.000 €, else 0.5% per month (6% p.a.)
  * - Commute (Wohnung - Arbeitsstätte): 0.03% * (reduced BLP basis) * km * 12 months
  * - Capped at actual annual vehicle costs (Kostendeckelung).
  *
@@ -196,7 +196,8 @@ export function berechneBavJaehrlich(benefits: BenefitConfig, steuerjahr: number
   const bbg = {
     2024: 90600,
     2025: 90600,
-    2026: 90600,
+    2026: 101400,
+    2027: 106200,
   }[steuerjahr] ?? DEFAULT_BAV_BBG_JAHR;
   const maxAllowed = bbg * MAX_BAV_BEITRAG_PROZENT;
   return Math.min(annualAmount, maxAllowed);
