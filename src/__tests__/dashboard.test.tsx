@@ -113,4 +113,75 @@ describe("Dashboard", () => {
     expect(screen.getByText("Steuerjahr", { exact: true })).toBeTruthy();
     expect(screen.getByText("Die Vorabpauschale verwendet 70 % des jeweiligen Basiszinses; negative Werte werden nicht angesetzt.")).toBeTruthy();
   });
+
+  it("exports parameters as JSON and restores gruendung, betrieb, and ende state on JSON file import", async () => {
+    let exportedBlob: Blob | null = null;
+    const origCreateObjectURL = URL.createObjectURL;
+    const origRevokeObjectURL = URL.revokeObjectURL;
+    URL.createObjectURL = jest.fn((blob: Blob) => {
+      exportedBlob = blob;
+      return "blob:mock-url";
+    });
+    URL.revokeObjectURL = jest.fn();
+
+    try {
+      act(() => {
+        useCalculatorStore.setState((state) => ({
+          ...state,
+          gruendung: {
+            kosten: [{ id: "k1", bezeichnung: "Notar", betrag: 1999 }],
+          },
+          betrieb: {
+            ...state.betrieb,
+            startkapital: 77777,
+          },
+          ende: {
+            ...state.ende,
+            laufzeitJahre: 12,
+          },
+        }));
+      });
+
+      render(<Home />);
+      fireEvent.click(screen.getByRole("button", { name: "JSON exportieren" }));
+
+      expect(exportedBlob).not.toBeNull();
+      const exportedText = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(reader.error);
+        reader.readAsText(exportedBlob!);
+      });
+      const exportedPayload = JSON.parse(exportedText);
+      expect(exportedPayload.gruendung.kosten[0].betrag).toBe(1999);
+      expect(exportedPayload.betrieb.startkapital).toBe(77777);
+      expect(exportedPayload.ende.laufzeitJahre).toBe(12);
+
+      // Reset store to different values, then import exported JSON file
+      act(() => {
+        resetStoreState();
+      });
+      expect(useCalculatorStore.getState().betrieb.startkapital).toBe(12500);
+
+      const fileInput = screen.getByLabelText("JSON-Datei importieren") as HTMLInputElement;
+      const mockFile = new File([exportedText], "gmbh-kalkulator-parameter.json", {
+        type: "application/json",
+      });
+      Object.defineProperty(mockFile, "text", {
+        value: async () => exportedText,
+      });
+
+      await act(async () => {
+        fireEvent.change(fileInput, { target: { files: [mockFile] } });
+      });
+
+      const restored = useCalculatorStore.getState();
+      expect(restored.gruendung.kosten[0].betrag).toBe(1999);
+      expect(restored.betrieb.startkapital).toBe(77777);
+      expect(restored.ende.laufzeitJahre).toBe(12);
+    } finally {
+      URL.createObjectURL = origCreateObjectURL;
+      URL.revokeObjectURL = origRevokeObjectURL;
+    }
+  });
 });

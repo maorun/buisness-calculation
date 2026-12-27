@@ -27,15 +27,6 @@ No open entry.
 
 ## Priority 2
 
-### Add JSON file download and upload for parameters and scenarios
-
-- **Rank:** Feature model. Total 26/40 (use 9, tax 2, harmony 8, safety 7). Effort S. Estimate.
-- **Area:** feature, export, scenarios.
-- **Code:** `src/app/page.tsx` (`handleCopyParameters`, `handleOpenLoadDialog`), `src/store/calculatorStore.ts` (`loadState`).
-- **Problem:** Users can copy and paste JSON through the clipboard only, which is error-prone on mobile devices and does not preserve named scenarios as portable files.
-- **Goal:** Add `.json` file export and file upload buttons alongside the clipboard actions in `src/app/page.tsx`.
-- **Acceptance test:** `src/__tests__/dashboard.test.tsx` checks that exporting and re-importing a JSON payload restores `gruendung`, `betrieb`, and `ende` state.
-
 ### Validate imported JSON payloads with a strict schema guard
 
 - **Rank:** Maintenance model. Total 26/40 (reach 6, safety 9, speed 5, unblocks 6). Effort S. Estimate.

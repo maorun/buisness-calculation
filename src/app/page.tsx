@@ -57,9 +57,11 @@ export default function Home() {
   const [loadJsonText, setLoadJsonText] = useState("");
   const resetCopyStatusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resetLoadStatusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const gruendung = useCalculatorStore((state) => state.gruendung);
   const betrieb = useCalculatorStore((state) => state.betrieb);
   const ende = useCalculatorStore((state) => state.ende);
+  const scenarios = useCalculatorStore((state) => state.scenarios);
   const loadState = useCalculatorStore((state) => state.loadState);
 
   const { betriebsErgebnisse, endeErgebnisse, gesamtvergleich } = React.useMemo(() => {
@@ -130,6 +132,7 @@ export default function Home() {
       gruendung,
       betrieb,
       ende,
+      scenarios,
     };
     const text = JSON.stringify(payload, null, 2);
 
@@ -146,6 +149,50 @@ export default function Home() {
     resetCopyStatusTimerRef.current = setTimeout(
       () => setCopyStatus("idle"),
       COPY_STATUS_RESET_DELAY_MS
+    );
+  };
+
+  const handleDownloadParameters = () => {
+    const payload = {
+      gruendung,
+      betrieb,
+      ende,
+      scenarios,
+    };
+    const text = JSON.stringify(payload, null, 2);
+    const blob = new Blob([text], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "gmbh-kalkulator-parameter.json";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleImportFile = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+
+    try {
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      loadState(parsed);
+      setLoadStatus("success");
+      setShowLoadDialog(false);
+    } catch {
+      setLoadStatus("error");
+    } finally {
+      event.target.value = "";
+    }
+
+    if (resetLoadStatusTimerRef.current) {
+      clearTimeout(resetLoadStatusTimerRef.current);
+    }
+    resetLoadStatusTimerRef.current = setTimeout(
+      () => setLoadStatus("idle"),
+      LOAD_STATUS_RESET_DELAY_MS
     );
   };
 
@@ -193,7 +240,7 @@ export default function Home() {
             </div>
           </div>
           <div className="flex flex-col items-end gap-1">
-            <div className="flex gap-2">
+            <div className="flex flex-wrap justify-end gap-2">
               <button
                 type="button"
                 onClick={handleCopyParameters}
@@ -203,11 +250,33 @@ export default function Home() {
               </button>
               <button
                 type="button"
+                onClick={handleDownloadParameters}
+                className="inline-flex items-center rounded-lg border border-blue-200 bg-white px-3 py-2 text-xs font-semibold text-blue-800 hover:bg-blue-50 transition-colors"
+              >
+                JSON exportieren
+              </button>
+              <button
+                type="button"
                 onClick={handleOpenLoadDialog}
                 className="inline-flex items-center rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs font-semibold text-green-800 hover:bg-green-100 transition-colors"
               >
                 Parameter laden
               </button>
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center rounded-lg border border-green-200 bg-white px-3 py-2 text-xs font-semibold text-green-800 hover:bg-green-50 transition-colors"
+              >
+                JSON importieren
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".json,application/json"
+                onChange={handleImportFile}
+                className="hidden"
+                aria-label="JSON-Datei importieren"
+              />
               <Steuerannahmen />
             </div>
             <div className="text-right text-[11px]" role="status" aria-live="polite">
