@@ -27,15 +27,6 @@ No open entry.
 
 ## Priority 2
 
-### Split `BetriebSection.tsx` into focused subcomponents
-
-- **Rank:** Maintenance model. Total 29/40 (reach 8, safety 6, speed 7, unblocks 8). Effort L. Estimate.
-- **Area:** architecture, tech-debt, ui.
-- **Code:** `src/components/BetriebSection.tsx`, new components under `src/components/betrieb/`.
-- **Problem:** `src/components/BetriebSection.tsx` has 1,752 lines and mixes loan, ETF, benefits, company car, silent partner, holding, and investment forms in one file.
-- **Goal:** Extract each domain section of `BetriebSection.tsx` into dedicated components under `src/components/betrieb/` while keeping `BetriebSection` as the container.
-- **Acceptance test:** `npm run lint`, `npm test -- --runInBand`, and `npm run build` pass, and `src/__tests__/BetriebSection.test.tsx` passes with identical UI behavior.
-
 ### Add break-even year and GmbH advantage KPI card
 
 - **Rank:** Feature model. Total 28/40 (use 9, tax 4, harmony 8, safety 7). Effort M. Estimate.
