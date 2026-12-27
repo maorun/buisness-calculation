@@ -48,3 +48,44 @@ describe("Eingabevalidierung", () => {
     expect(ermittleEingabeWarnungen(betrieb, ende)).toEqual([]);
   });
 });
+
+import { validiereImportPayload } from "@/lib/validations";
+import { useCalculatorStore } from "@/store/calculatorStore";
+
+describe("validiereImportPayload und loadState", () => {
+  it("akzeptiert gültige Teil- und Voll-Payloads", () => {
+    const result = validiereImportPayload({
+      betrieb: { ...betrieb },
+      ende: { ...ende },
+    });
+    expect(result.ok).toBe(true);
+  });
+
+  it("lehnt nicht-objektbasierte oder leere Payloads ab", () => {
+    expect(validiereImportPayload(null).ok).toBe(false);
+    expect(validiereImportPayload([]).ok).toBe(false);
+    expect(validiereImportPayload({}).ok).toBe(false);
+  });
+
+  it("lehnt nicht-numerische Werte und fehlerhafte verschachtelte Strukturen ab, ohne den Store zu mutieren", () => {
+    const initialStartkapital = useCalculatorStore.getState().betrieb.startkapital;
+
+    const malformedPayloads: unknown[] = [
+      { betrieb: { startkapital: "kein-wert" } },
+      { betrieb: { startkapital: NaN } },
+      { betrieb: { laufzeitJahre: 0 } },
+      { betrieb: { darlehen: "invalid" } },
+      { ende: { kirchensteuerSatz: 12 } },
+      { gruendung: { kosten: [{ id: "1", bezeichnung: "Test", betrag: "abc" }] } },
+    ];
+
+    for (const payload of malformedPayloads) {
+      const check = validiereImportPayload(payload);
+      expect(check.ok).toBe(false);
+      expect(() =>
+        useCalculatorStore.getState().loadState(payload as Parameters<ReturnType<typeof useCalculatorStore.getState>["loadState"]>[0])
+      ).toThrow();
+      expect(useCalculatorStore.getState().betrieb.startkapital).toBe(initialStartkapital);
+    }
+  });
+});

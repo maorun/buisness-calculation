@@ -27,14 +27,7 @@ No open entry.
 
 ## Priority 2
 
-### Validate imported JSON payloads with a strict schema guard
-
-- **Rank:** Maintenance model. Total 26/40 (reach 6, safety 9, speed 5, unblocks 6). Effort S. Estimate.
-- **Area:** testing, tech-debt, scenarios.
-- **Code:** `src/store/calculatorStore.ts` (`loadState`), `src/lib/validations.ts`, `src/__tests__/validations.test.ts`.
-- **Problem:** `loadState` in `src/store/calculatorStore.ts` merges untrusted JSON without strict type and range checks, so malformed files can introduce `NaN` or missing nested objects.
-- **Goal:** Add a runtime validator in `src/lib/validations.ts` that validates imported JSON before `loadState` updates the store and returns a clear error message on invalid input.
-- **Acceptance test:** `src/__tests__/validations.test.ts` checks that malformed or non-numeric JSON payloads are rejected without mutating store state.
+No open entry.
 
 ## Priority 3
 

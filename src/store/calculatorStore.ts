@@ -19,6 +19,7 @@ import {
 } from "@/lib/calculations/betrieb";
 import { berechneEndeErgebnisse, berechneHoldingSzenarioVergleich, HoldingSzenarioVergleich } from "@/lib/calculations/ende";
 import { berechneGesamtkosten } from "@/lib/calculations/gruendung";
+import { validiereImportPayload } from "@/lib/validations";
 import { JahresErgebnis } from "@/lib/types";
 import { DEFAULT_STEUERJAHR } from "@/lib/parameters";
 
@@ -196,7 +197,12 @@ export const useCalculatorStore = create<CalculatorStore>()(
   setEnde: (partial) =>
     set((state) => ({ ende: { ...state.ende, ...partial } })),
 
-  loadState: (partial) =>
+  loadState: (rawPartial) => {
+    const validation = validiereImportPayload(rawPartial);
+    if (!validation.ok) {
+      throw new Error(validation.error);
+    }
+    const partial = validation.data;
     set((state) => ({
       gruendung: partial.gruendung
         ? { ...state.gruendung, ...partial.gruendung }
@@ -226,7 +232,8 @@ export const useCalculatorStore = create<CalculatorStore>()(
           }
         : state.ende,
       scenarios: Array.isArray(partial.scenarios) ? partial.scenarios : state.scenarios,
-    })),
+    }));
+  },
 
   saveScenario: (name, beschreibung) => {
     const id = generateId();
