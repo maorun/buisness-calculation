@@ -27,15 +27,6 @@ No open entry.
 
 ## Priority 2
 
-### Split `ende.ts` into withdrawal phase modules
-
-- **Rank:** Maintenance model. Total 28/40 (reach 7, safety 7, speed 6, unblocks 8). Effort L. Estimate.
-- **Area:** architecture, tech-debt, withdrawal.
-- **Code:** `src/lib/calculations/ende.ts`, new modules under `src/lib/calculations/ende/`.
-- **Problem:** `src/lib/calculations/ende.ts` has 964 lines and combines phase 1 target-net calculation, phase 2 payouts, holding comparison, and ETF liquidation in one file.
-- **Goal:** Move each responsibility into focused modules under `src/lib/calculations/ende/` and re-export the public API from `src/lib/calculations/ende.ts`.
-- **Acceptance test:** All tests in `src/__tests__/ende.test.ts` pass with identical calculation results.
-
 ### Support church tax (Kirchensteuer) on personal income and capital gains
 
 - **Rank:** Feature model. Total 27/40 (use 8, tax 9, harmony 6, safety 4). Effort M. Estimate.
