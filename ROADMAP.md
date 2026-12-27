@@ -27,15 +27,6 @@ No open entry.
 
 ## Priority 2
 
-### Add TypeScript typecheck script and CI step
-
-- **Rank:** Maintenance model. Total 30/40 (reach 10, safety 9, speed 5, unblocks 6). Effort S. Estimate.
-- **Area:** ci, tech-debt, testing.
-- **Code:** `package.json` (`scripts`), `.github/workflows/ci.yml`, `tsconfig.json`.
-- **Problem:** `package.json` has no `typecheck` script and `.github/workflows/ci.yml` does not run `tsc --noEmit` separately before `next build`.
-- **Goal:** Add `"typecheck": "tsc --noEmit"` to `package.json` and run `npm run typecheck` in `.github/workflows/ci.yml`.
-- **Acceptance test:** A pull request with a TypeScript error fails the `typecheck` step in CI.
-
 ### Split `BetriebSection.tsx` into focused subcomponents
 
 - **Rank:** Maintenance model. Total 29/40 (reach 8, safety 6, speed 7, unblocks 8). Effort L. Estimate.

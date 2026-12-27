@@ -44,7 +44,7 @@ export function erstelleFamilyFoundationPayload(
     source: "buisness-calculation",
     initialCapital: roundTwo(toFiniteNonNegative(verbleibendesGmbhVermoegen)),
     etfReturnRate: roundTwo(toFiniteNonNegative(betrieb.etfRendite)),
-    inflationRate: roundTwo(toFiniteNonNegative(betrieb.inflationsrate)),
+    inflationRate: roundTwo(toFiniteNonNegative(betrieb.inflationsrate ?? 0)),
     etfBasisInterestRate: roundTwo(toFiniteNonNegative(basiszinsProzent)),
     saverAllowance: roundTwo(toFiniteNonNegative(betrieb.sparerpauschbetrag ?? 1000)),
     projectionYears: Math.max(1, Math.min(50, Math.round(laufzeit))),

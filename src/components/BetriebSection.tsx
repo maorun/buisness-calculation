@@ -614,7 +614,7 @@ export function BetriebSection() {
               <input
                 type="checkbox"
                 checked={betrieb.holding?.aktiv ?? false}
-                onChange={(e) => setBetrieb({ holding: { ...betrieb.holding, aktiv: e.target.checked } })}
+                onChange={(e) => setBetrieb({ holding: { aktiv: e.target.checked, steuerfreibetragProzent: betrieb.holding?.steuerfreibetragProzent ?? 95 } })}
                 className="h-4 w-4 rounded border-gray-300 text-purple-600"
               />
               Holding-Struktur aktiv (95 %-Steuerfreiheit)
@@ -623,7 +623,7 @@ export function BetriebSection() {
               <InputField
                 label="Steuerfreibetrag Holding"
                 value={betrieb.holding?.steuerfreibetragProzent ?? 95}
-                onChange={(v) => setBetrieb({ holding: { ...betrieb.holding, steuerfreibetragProzent: Math.max(0, Math.min(100, parseFloat(v) || 0)) } })}
+                onChange={(v) => setBetrieb({ holding: { aktiv: betrieb.holding?.aktiv ?? false, steuerfreibetragProzent: Math.max(0, Math.min(100, parseFloat(v) || 0)) } })}
                 suffix="%"
                 hint="Steuerfreier Anteil für ETF-Erträge in der Betrieb-Phase; maximal 95 %."
                 min={0}

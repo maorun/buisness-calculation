@@ -396,7 +396,7 @@ export function EndeSection() {
               type="checkbox"
               id="holdingAktiv"
               checked={ende.holding?.aktiv ?? false}
-              onChange={(e) => setEnde({ holding: { ...ende.holding, aktiv: e.target.checked } })}
+              onChange={(e) => setEnde({ holding: { aktiv: e.target.checked, steuerfreibetragProzent: ende.holding?.steuerfreibetragProzent ?? 95 } })}
               className="h-4 w-4 rounded border-gray-300 text-blue-600"
             />
             <label htmlFor="holdingAktiv" className="text-sm text-gray-700">
@@ -406,7 +406,7 @@ export function EndeSection() {
           <InputField
             label="Steuerfreibetrag Holding"
             value={ende.holding?.steuerfreibetragProzent ?? 95}
-            onChange={(v) => setEnde({ holding: { ...ende.holding, steuerfreibetragProzent: Math.max(0, Math.min(100, parseFloat(v) || 0)) } })}
+            onChange={(v) => setEnde({ holding: { aktiv: ende.holding?.aktiv ?? false, steuerfreibetragProzent: Math.max(0, Math.min(100, parseFloat(v) || 0)) } })}
             suffix="%"
             hint="Steuerfreier Anteil für Ausschüttungen / Verkaufsgewinne. Default: 95 % entsprechend § 8b KStG."
             min={0}
