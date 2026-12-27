@@ -5,7 +5,7 @@ import { GruendungSection } from "@/components/GruendungSection";
 import { BetriebSection } from "@/components/BetriebSection";
 import { EndeSection } from "@/components/EndeSection";
 import { useCalculatorStore } from "@/store/calculatorStore";
-import { berechneGesamtvergleichKpi, formatSignedEuro } from "@/lib/calculations/gesamtvergleich";
+import { berechneGesamtvergleichKpi, formatSignedEuro, formatSignedPercent } from "@/lib/calculations/gesamtvergleich";
 import { Steuerannahmen } from "@/components/Steuerannahmen";
 import { SzenarioVergleich } from "@/components/SzenarioVergleich";
 
@@ -20,7 +20,17 @@ const tabs: { id: Tab; label: string }[] = [
   { id: "szenarien", label: "Szenarien" },
 ];
 
-function DashboardCard({ label, value, tone }: { label: string; value: string; tone: "blue" | "green" | "amber" | "violet" | "rose" | "slate" }) {
+function DashboardCard({
+  label,
+  value,
+  subtext,
+  tone,
+}: {
+  label: string;
+  value: string;
+  subtext?: string;
+  tone: "blue" | "green" | "amber" | "violet" | "rose" | "slate";
+}) {
   const toneClasses: Record<typeof tone, string> = {
     blue: "border-blue-200 bg-blue-50 text-blue-900",
     green: "border-emerald-200 bg-emerald-50 text-emerald-900",
@@ -34,6 +44,7 @@ function DashboardCard({ label, value, tone }: { label: string; value: string; t
     <div className={`rounded-xl border p-3 ${toneClasses[tone]}`}>
       <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-600">{label}</p>
       <p className="mt-2 text-lg font-bold leading-none">{value}</p>
+      {subtext && <p className="mt-1.5 text-xs text-slate-600">{subtext}</p>}
     </div>
   );
 }
@@ -73,13 +84,34 @@ export default function Home() {
     : 0;
   const liquiditaet = letztesErgebnis?.details.cashReserve ?? letztesErgebnis?.details.nettovermoegen ?? 0;
   const darlehensentwicklung = (betrieb.darlehen.betrag ?? 0) - (letzesEndeErgebnis?.details.restdarlehen ?? letzesBetriebsErgebnis?.details.offenesDarlehen ?? 0);
-  const dashboardCards = [
-    { label: "Endvermögen", value: formatSignedEuro(gesamtvergleich.gmbhGesamtwert), tone: "blue" as const },
-    { label: "Nettogewinn", value: formatSignedEuro(letztesErgebnis?.nettogewinn ?? 0), tone: "green" as const },
-    { label: "Steuerlast", value: formatSignedEuro(letztesErgebnis?.steuer ?? 0), tone: "amber" as const },
-    { label: "Liquidität", value: formatSignedEuro(liquiditaet), tone: "violet" as const },
-    { label: "Darlehensentwicklung", value: formatSignedEuro(darlehensentwicklung), tone: "rose" as const },
-    { label: "Annualized Cashflow", value: formatSignedEuro(annualizedCashflow), tone: "slate" as const },
+  const breakEvenText =
+    gesamtvergleich.breakEvenJahr !== null
+      ? `Jahr ${gesamtvergleich.breakEvenJahr}`
+      : "Nicht erreicht";
+  const dashboardCards: {
+    label: string;
+    value: string;
+    subtext?: string;
+    tone: "blue" | "green" | "amber" | "violet" | "rose" | "slate";
+  }[] = [
+    { label: "Endvermögen", value: formatSignedEuro(gesamtvergleich.gmbhGesamtwert), tone: "blue" },
+    {
+      label: "GmbH-Vorteil",
+      value: formatSignedEuro(gesamtvergleich.vorteil),
+      subtext: formatSignedPercent(gesamtvergleich.vorteilProzent),
+      tone: gesamtvergleich.vorteil >= 0 ? "green" : "amber",
+    },
+    {
+      label: "Break-even",
+      value: breakEvenText,
+      subtext: `Zeitraum ${gesamtvergleich.zeitraumJahre} Jahre`,
+      tone: gesamtvergleich.breakEvenJahr !== null ? "blue" : "slate",
+    },
+    { label: "Nettogewinn", value: formatSignedEuro(letztesErgebnis?.nettogewinn ?? 0), tone: "green" },
+    { label: "Steuerlast", value: formatSignedEuro(letztesErgebnis?.steuer ?? 0), tone: "amber" },
+    { label: "Liquidität", value: formatSignedEuro(liquiditaet), tone: "violet" },
+    { label: "Darlehensentwicklung", value: formatSignedEuro(darlehensentwicklung), tone: "rose" },
+    { label: "Annualized Cashflow", value: formatSignedEuro(annualizedCashflow), tone: "slate" },
   ];
 
   useEffect(() => {
@@ -244,18 +276,32 @@ export default function Home() {
 
       <section aria-label="Dashboard" className="max-w-4xl mx-auto px-4 pt-6">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
-          <div className="flex items-center justify-between gap-3 mb-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.12em] text-slate-500">Dashboard</p>
               <h2 className="text-lg font-bold text-slate-900">Kritische Kennzahlen</h2>
             </div>
-            <div className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-1 text-[11px] font-semibold text-blue-800">
-              {gesamtvergleich.gewinnerText}
+            <div
+              className={`rounded-full border px-3 py-1 text-xs font-semibold ${
+                gesamtvergleich.vorteil > 0
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-800"
+                  : gesamtvergleich.vorteil < 0
+                    ? "border-amber-200 bg-amber-50 text-amber-800"
+                    : "border-slate-200 bg-slate-50 text-slate-800"
+              }`}
+            >
+              {gesamtvergleich.gewinnerText} · {formatSignedPercent(gesamtvergleich.vorteilProzent)}
             </div>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {dashboardCards.map((card) => (
-              <DashboardCard key={card.label} label={card.label} value={card.value} tone={card.tone} />
+              <DashboardCard
+                key={card.label}
+                label={card.label}
+                value={card.value}
+                subtext={card.subtext}
+                tone={card.tone}
+              />
             ))}
           </div>
         </div>

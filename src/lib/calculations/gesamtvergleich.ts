@@ -13,6 +13,7 @@ export interface GesamtvergleichKpi {
   vorteilProzent: number | null;
   gewinnerText: string;
   zeitraumJahre: number;
+  breakEvenJahr: number | null;
 }
 
 export interface GesamtvergleichZeitreihePunkt {
@@ -135,6 +136,14 @@ export function berechneGesamtvergleichKpi(
     : null;
   const gewinnerText = vorteil > 0 ? "GmbH gewinnt" : vorteil < 0 ? "Privat gewinnt" : "Unentschieden";
 
+  const zeitreihe = berechneGesamtvergleichZeitreihe(
+    betrieb,
+    endeLaufzeitJahre,
+    endeErgebnisse,
+    betriebsErgebnisse
+  );
+  const breakEvenJahr = berechneBreakEvenJahr(zeitreihe);
+
   return {
     gmbhGesamtwert,
     privatGesamtwert,
@@ -142,7 +151,19 @@ export function berechneGesamtvergleichKpi(
     vorteilProzent,
     gewinnerText,
     zeitraumJahre,
+    breakEvenJahr,
   };
+}
+
+/**
+ * Returns the first year (1-based) in which total GmbH wealth equals or exceeds
+ * private wealth, or `null` if the GmbH never catches up within the horizon.
+ */
+export function berechneBreakEvenJahr(
+  zeitreihe: GesamtvergleichZeitreihePunkt[]
+): number | null {
+  const punkt = zeitreihe.find((p) => p.gmbh >= p.privat);
+  return punkt ? punkt.jahr : null;
 }
 
 /**
