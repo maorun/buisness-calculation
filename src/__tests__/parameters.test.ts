@@ -49,6 +49,7 @@ describe("SteuerjahrParameter definitions", () => {
     expect(p.midijobMonatMin).toBe(603);
     expect(p.midijobJahrMin).toBe(7236);
     expect(p.basiszins).toBe(0.032);
+    expect(p.essenszuschussMaxProTag).toBe(7.67);
   });
 
   it("contains correct parameters for 2027", () => {
@@ -64,6 +65,7 @@ describe("SteuerjahrParameter definitions", () => {
     expect(p.midijobMonatMin).toBe(633);
     expect(p.midijobJahrMin).toBe(7596);
     expect(p.basiszins).toBe(0.032);
+    expect(p.essenszuschussMaxProTag).toBe(7.80);
   });
 });
 

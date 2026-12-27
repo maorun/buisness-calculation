@@ -25,6 +25,7 @@ export interface SteuerjahrParameter {
   midijobJahrMin: number;
   midijobJahrMax: number;
   basiszins: number;
+  essenszuschussMaxProTag: number;
 }
 
 export const STEUERJAHR_PARAMETER: Record<Steuerjahr, SteuerjahrParameter> = {
@@ -53,6 +54,7 @@ export const STEUERJAHR_PARAMETER: Record<Steuerjahr, SteuerjahrParameter> = {
     midijobJahrMin: 538 * 12, // 6456
     midijobJahrMax: 24000,
     basiszins: 0.0229,
+    essenszuschussMaxProTag: 7.23,
   },
   2025: {
     jahr: 2025,
@@ -79,6 +81,7 @@ export const STEUERJAHR_PARAMETER: Record<Steuerjahr, SteuerjahrParameter> = {
     midijobJahrMin: 556 * 12, // 6672
     midijobJahrMax: 24000,
     basiszins: 0.0253,
+    essenszuschussMaxProTag: 7.50,
   },
   2026: {
     jahr: 2026,
@@ -105,6 +108,7 @@ export const STEUERJAHR_PARAMETER: Record<Steuerjahr, SteuerjahrParameter> = {
     midijobJahrMin: 603 * 12, // 7236
     midijobJahrMax: 24000,
     basiszins: 0.032, // BMF-Schreiben vom 13.01.2026
+    essenszuschussMaxProTag: 7.67, // Sachbezugswert 4,57 € + 3,10 € Zuschuss
   },
   2027: {
     jahr: 2027,
@@ -132,6 +136,7 @@ export const STEUERJAHR_PARAMETER: Record<Steuerjahr, SteuerjahrParameter> = {
     midijobJahrMin: 633 * 12, // 7596
     midijobJahrMax: 24000,
     basiszins: 0.032, // Vorläufiger Wert auf Basis 2026 (BMF-Bekanntgabe für 2027 erfolgt Anfang Januar)
+    essenszuschussMaxProTag: 7.80, // Sachbezugswert 4,70 € + 3,10 € Zuschuss
   },
 };
 

@@ -22,7 +22,7 @@ Ein interaktiver Rechner für den **Vermögensaufbau via GmbH**. Das Tool hilft 
 - Simulierbarer **jährlicher Betriebsgewinn**: wird zuerst mit Betriebskosten verrechnet; Überschüsse werden nach Steuern als zusätzlicher ETF-Zufluss investiert
 - **Zielnetto-Abgleich im Betrieb** für den Gesellschafter (Netto-Darlehenszinsen + Netto-GF-Gehalt)
 - Konfigurierbares **GF-Gehalt im Betrieb** als zusätzliche Betriebskostenposition
-- Steuerliche **Benefits**: Tankgutschein (max. 50 €/Monat, steuerfrei gem. § 8 Abs. 2 EStG), Essenszuschuss (bis zu 7,67 € pro Tag) und Strategieessen
+- Steuerliche **Benefits**: Tankgutschein (max. 50 €/Monat, steuerfrei gem. § 8 Abs. 2 EStG), Essenszuschuss (bis zu 7,67 € pro Tag in 2026 bzw. 7,80 € ab 2027) und Strategieessen
 - Automatische Berücksichtigung von **Firmenhandy-Kosten** als Betriebsausgabe
 - Transparente Darstellung aller **Steuerparameter** (KSt 15 %, Solidaritätszuschlag, GewSt ca. 14 %, Abgeltungsteuer, Vorabpauschale, Teilfreistellung)
 - **Jahresergebnisse**: Übersicht über Gesamtvermögen, Gewinn, Steuern und Nettogewinn pro Jahr
@@ -66,5 +66,7 @@ Die vollständige, im Rechner verwendete Dokumentation ist direkt über **Steuer
 | Pflegeversicherung (Kinderlose) | 4,20 % | 4,50 % |
 | Midijob-Untergrenze (Minijob-Grenze) | 603 €/Monat (7.236 €/Jahr) | 633 €/Monat (7.596 €/Jahr) |
 | Basiszins (Vorabpauschale) | 3,20 % | 3,20 % *(vorläufig)* |
+| Essenszuschuss (Sachbezug + 3,10 €) | 7,67 €/Tag | 7,80 €/Tag |
+| E-Dienstwagen 0,25-%-Grenze (BLP) | 100.000 € | 100.000 € |
 
 Die Simulation setzt für die Gewerbesteuer einen kommunalen Durchschnitt von 14 % an und berücksichtigt keine Kirchensteuer. Die Vorabpauschale wird mit 70 % des Basiszinses berechnet. Freibeträge (insbesondere Grundfreibetrag und Sparer-Pauschbetrag) sowie Basiszins und Soli-Freigrenze werden je Steuerjahr in `src/lib/parameters.ts` gepflegt; die übrigen Steuersätze und Modellkonstanten stehen in `src/lib/calculations/steuer.ts`.
