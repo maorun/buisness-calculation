@@ -137,6 +137,8 @@ describe("EndeSection", () => {
         benefits: {
           tankgutschein: 0,
           strategieessen: 0,
+          essenszuschussProTag: 0,
+          essenszuschussTageProJahr: 0,
         },
         firmenhandy: {
           aktiv: false,

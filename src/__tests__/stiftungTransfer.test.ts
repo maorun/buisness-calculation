@@ -34,11 +34,14 @@ const baseEnde: EndeState = {
   geschaeftsfuehrergehalt: 12000,
   simulierterGewinn: 0,
   persoenlicherSteuersatz: 42,
+  stammkapitalErhoehungEtf: 0,
   gehaltBereich1: 0,
   teiltilgungBereich1: 0,
   gewinnausschuettung: 0,
   tilgungsrate: 0,
   laufzeitJahre: 15,
+  zielnettoBereich1: 17000,
+  zielnettoBereich2: 0,
 };
 
 describe("stiftungTransfer", () => {
@@ -46,11 +49,10 @@ describe("stiftungTransfer", () => {
     const endeErgebnisse: JahresErgebnis[] = [
       {
         jahr: 1,
-        etfWert: 250000,
+        gesamtvermoegen: 250000,
         gewinn: 15000,
         steuer: 3000,
         nettogewinn: 12000,
-        darlehenZinsen: 0,
         details: {
           nettovermoegen: 245123.456,
         },

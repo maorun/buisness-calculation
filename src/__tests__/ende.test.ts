@@ -1043,7 +1043,7 @@ describe("berechneEndeErgebnisse", () => {
       expect(results[1].details.darlehenGesamtauszahlungBrutto).toBeCloseTo(0);
       expect(results[2].details.darlehenTilgung).toBeCloseTo(darlehenStart);
       const erwarteteZinsen = Array.from({ length: state.laufzeitJahre })
-        .reduce((sum) => sum + (darlehenStart * (zinssatz / 100)), 0);
+        .reduce<number>((sum) => sum + (darlehenStart * (zinssatz / 100)), 0);
       expect(results[2].details.darlehenZinsen).toBeCloseTo(erwarteteZinsen);
     });
   });

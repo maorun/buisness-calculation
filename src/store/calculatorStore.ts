@@ -212,7 +212,17 @@ export const useCalculatorStore = create<CalculatorStore>()(
           } as BetriebState)
         : state.betrieb,
       ende: partial.ende
-        ? { ...state.ende, ...partial.ende, holding: { ...initialState.ende.holding, ...(partial.ende.holding ?? {}) } }
+        ? {
+            ...state.ende,
+            ...partial.ende,
+            holding: {
+              aktiv: partial.ende.holding?.aktiv ?? initialState.ende.holding?.aktiv ?? false,
+              steuerfreibetragProzent:
+                partial.ende.holding?.steuerfreibetragProzent ??
+                initialState.ende.holding?.steuerfreibetragProzent ??
+                95,
+            },
+          }
         : state.ende,
     })),
 
