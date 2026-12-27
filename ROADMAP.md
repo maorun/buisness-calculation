@@ -27,15 +27,6 @@ No open entry.
 
 ## Priority 2
 
-### Split `EndeSection.tsx` into focused subcomponents
-
-- **Rank:** Maintenance model. Total 28/40 (reach 7, safety 6, speed 7, unblocks 8). Effort L. Estimate.
-- **Area:** architecture, tech-debt, ui.
-- **Code:** `src/components/EndeSection.tsx`, new components under `src/components/ende/`.
-- **Problem:** `src/components/EndeSection.tsx` has 938 lines and mixes withdrawal phase 1, phase 2, holding comparison, and private loan forms in one component.
-- **Goal:** Extract each withdrawal area into dedicated components under `src/components/ende/` while keeping all store bindings intact.
-- **Acceptance test:** `npm run lint`, `npm test -- --runInBand`, and `npm run build` pass, and `src/__tests__/EndeSection.test.tsx` passes without changes to rendered outputs.
-
 ### Split `ende.ts` into withdrawal phase modules
 
 - **Rank:** Maintenance model. Total 28/40 (reach 7, safety 7, speed 6, unblocks 8). Effort L. Estimate.
