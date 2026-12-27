@@ -148,7 +148,7 @@ interface CalculatorStore extends CalculatorState {
   setGruendung: (state: Partial<GruendungState>) => void;
   setBetrieb: (state: Partial<BetriebState>) => void;
   setEnde: (state: Partial<EndeState>) => void;
-  loadState: (state: Partial<CalculatorState>) => void;
+  loadState: (state: Partial<CalculatorState> & { scenarios?: CalculatorScenario[] }) => void;
   saveScenario: (name: string, beschreibung?: string) => string;
   loadScenario: (id: string) => void;
   deleteScenario: (id: string) => void;
@@ -225,6 +225,7 @@ export const useCalculatorStore = create<CalculatorStore>()(
             },
           }
         : state.ende,
+      scenarios: Array.isArray(partial.scenarios) ? partial.scenarios : state.scenarios,
     })),
 
   saveScenario: (name, beschreibung) => {
