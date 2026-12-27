@@ -1,0 +1,130 @@
+"use client";
+
+import { HoldingSzenarioVergleich } from "@/lib/calculations/ende";
+import { EndeState } from "@/lib/types";
+import { EndeInputField } from "./EndeFormFields";
+
+interface EndeSetupSectionProps {
+  ende: EndeState;
+  setEnde: (partial: Partial<EndeState>) => void;
+  endeDarlehenEndfaellig: boolean;
+  holdingVergleich: HoldingSzenarioVergleich;
+}
+
+export function EndeSetupSection({
+  ende,
+  setEnde,
+  endeDarlehenEndfaellig,
+  holdingVergleich,
+}: EndeSetupSectionProps) {
+  return (
+    <>
+      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 md:p-6">
+        <h3 className="font-semibold text-gray-700 mb-3">Einmalige ETF-Aufstockung zum Start</h3>
+        <div className="max-w-sm space-y-4">
+          <EndeInputField
+            label="Stammkapital-Erhöhung für ETF-Invest (einmalig)"
+            value={ende.stammkapitalErhoehungEtf}
+            onChange={(v) => setEnde({ stammkapitalErhoehungEtf: Math.max(0, parseFloat(v) || 0) })}
+            suffix="€"
+            hint="Wird einmalig zu Beginn der Ende-Phase in den ETF eingebracht. Default: 0 €."
+            min={0}
+          />
+          <div className="flex items-center gap-3">
+            <input
+              type="checkbox"
+              id="endeDarlehenEndfaellig"
+              checked={endeDarlehenEndfaellig}
+              onChange={(e) => setEnde({ darlehenEndfaellig: e.target.checked })}
+              className="h-4 w-4 rounded border-gray-300 text-blue-600"
+            />
+            <label htmlFor="endeDarlehenEndfaellig" className="text-sm text-gray-700">
+              Darlehen in der Ende-Phase endfällig
+            </label>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-purple-50 rounded-xl border border-purple-200 p-4 md:p-6">
+        <h3 className="font-semibold text-purple-900 mb-2">Holding-Szenariovergleich</h3>
+        <p className="text-xs text-purple-700 mb-4">
+          Vergleich der Ende-Phase mit und ohne Holding-Struktur auf Basis der aktuellen Einstellungen.
+        </p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-sm">
+          <div>
+            <p className="text-xs text-purple-700">Kumulierte Steuer mit Holding</p>
+            <p className="font-bold text-purple-900">{holdingVergleich.mitHolding.kumulierteSteuer.toLocaleString("de-DE", { maximumFractionDigits: 0 })} €</p>
+          </div>
+          <div>
+            <p className="text-xs text-purple-700">Kumulierte Steuer ohne Holding</p>
+            <p className="font-bold text-purple-900">{holdingVergleich.ohneHolding.kumulierteSteuer.toLocaleString("de-DE", { maximumFractionDigits: 0 })} €</p>
+          </div>
+          <div>
+            <p className="text-xs text-purple-700">Steuervorteil</p>
+            <p className={`font-bold ${holdingVergleich.steuervorteil >= 0 ? "text-green-700" : "text-orange-700"}`}>
+              {holdingVergleich.steuervorteil.toLocaleString("de-DE", { maximumFractionDigits: 0 })} €
+              <span className="font-normal"> ({holdingVergleich.steuervorteilProzent.toLocaleString("de-DE", { maximumFractionDigits: 1 })} %)</span>
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 md:p-6">
+        <h3 className="font-semibold text-gray-700 mb-3">Holding-Struktur</h3>
+        <p className="text-xs text-gray-500 mb-4">
+          Bei einer Holding-GmbH kann ein großer Teil von Dividenden und Veräußerungsgewinnen steuerfrei weiterlaufen.
+          Das wirkt vor allem bei Exit- und Ausschüttungsszenarien.
+        </p>
+        <div className="max-w-sm space-y-4">
+          <div className="flex items-center gap-3">
+            <input
+              type="checkbox"
+              id="holdingAktiv"
+              checked={ende.holding?.aktiv ?? false}
+              onChange={(e) => setEnde({ holding: { aktiv: e.target.checked, steuerfreibetragProzent: ende.holding?.steuerfreibetragProzent ?? 95 } })}
+              className="h-4 w-4 rounded border-gray-300 text-blue-600"
+            />
+            <label htmlFor="holdingAktiv" className="text-sm text-gray-700">
+              Holding-Struktur aktiv (95 %-Steuerfreiheit)
+            </label>
+          </div>
+          <EndeInputField
+            label="Steuerfreibetrag Holding"
+            value={ende.holding?.steuerfreibetragProzent ?? 95}
+            onChange={(v) => setEnde({ holding: { aktiv: ende.holding?.aktiv ?? false, steuerfreibetragProzent: Math.max(0, Math.min(100, parseFloat(v) || 0)) } })}
+            suffix="%"
+            hint="Steuerfreier Anteil für Ausschüttungen / Verkaufsgewinne. Default: 95 % entsprechend § 8b KStG."
+            min={0}
+            max={100}
+          />
+        </div>
+      </div>
+
+      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 md:p-6">
+        <h3 className="font-semibold text-gray-700 mb-3">Privatdarlehen von Privatseite</h3>
+        <p className="text-xs text-gray-500 mb-4">
+          Sie können der GmbH ein zusätzliches Darlehen aus Ihrem Privatvermögen gewähren.
+          Die GmbH zahlt Ihnen jährlich Zinsen, die Sie als Privatperson versteuern.
+        </p>
+        <div className="max-w-sm space-y-4">
+          <EndeInputField
+            label="Privatdarlehen Betrag"
+            value={ende.privatDarlehenBetrag ?? 0}
+            onChange={(v) => setEnde({ privatDarlehenBetrag: Math.max(0, parseFloat(v) || 0) })}
+            suffix="€"
+            hint="Einmaliger Darlehensbetrag, den Sie der GmbH zu Beginn der Ende-Phase geben. Default: 0 €."
+            min={0}
+          />
+          <EndeInputField
+            label="Zinssatz Privatdarlehen"
+            value={ende.privatDarlehenZinssatz ?? 3}
+            onChange={(v) => setEnde({ privatDarlehenZinssatz: Math.max(0, parseFloat(v) || 0) })}
+            suffix="%"
+            hint="Jährlicher Zinssatz für das Privatdarlehen. Default: 3 %."
+            min={0}
+          />
+        </div>
+      </div>
+    </>
+  );
+}
