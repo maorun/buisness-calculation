@@ -145,6 +145,27 @@ export function berechneSoli(einkommensteuer: number, steuerjahr?: Steuerjahr): 
 export const berechneSoliBetrieb = berechneSoli;
 
 /**
+ * Church tax (Kirchensteuer) on income tax (0 %, 8 %, or 9 %).
+ */
+export function berechneKirchensteuer(
+  einkommensteuer: number,
+  kirchensteuerSatz: number = 0
+): number {
+  if (einkommensteuer <= 0 || kirchensteuerSatz <= 0) return 0;
+  return Math.floor(einkommensteuer * (kirchensteuerSatz / 100));
+}
+
+/**
+ * Effective capital gains tax rate including Soli and optional church tax
+ * according to § 32d Abs. 1 Satz 3-4 EStG: ESt = Ertrag / (4 + k).
+ */
+export function berechneAbgeltungssteuerSatz(kirchensteuerSatz: number = 0): number {
+  const k = Math.max(0, kirchensteuerSatz) / 100;
+  if (k === 0) return ABGELTUNGSSTEUER_GESAMT;
+  return (1 + SOLI + k) / (4 + k);
+}
+
+/**
  * Gesetzlicher Kranken- und Pflegeversicherungsbeitrag (GKV + PV) für freiwillig
  * gesetzlich versicherte Personen (vereinfachte Näherung mit Beitragsbemessungsgrenze).
  * Enthält Krankenversicherung (14,6% + Zusatzbeitrag) sowie Pflegeversicherung (~4,0%).
@@ -166,12 +187,17 @@ export function berechneGesetzlicheKrankenversicherungBeitrag(
 }
 
 /**
- * Net salary after income tax and Soli.
+ * Net salary after income tax, Soli, and optional church tax.
  */
-export function berechneNettoGehalt(bruttoGehalt: number, steuerjahr?: Steuerjahr): number {
+export function berechneNettoGehalt(
+  bruttoGehalt: number,
+  steuerjahr?: Steuerjahr,
+  kirchensteuerSatz: number = 0
+): number {
   const est = berechneEinkommensteuer(bruttoGehalt, steuerjahr);
   const soli = berechneSoli(est, steuerjahr);
-  return bruttoGehalt - est - soli;
+  const kist = berechneKirchensteuer(est, kirchensteuerSatz);
+  return bruttoGehalt - est - soli - kist;
 }
 
 export const berechneNettoGehaltBetrieb = berechneNettoGehalt;

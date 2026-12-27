@@ -246,6 +246,8 @@ export interface EndeState {
   privatDarlehenBetrag?: number;
   /** Annual interest rate on the private-side shareholder loan (% p.a., e.g. 3 means 3 %). */
   privatDarlehenZinssatz?: number;
+  /** Optional church tax rate in % (0 = none, 8 = BY/BW, 9 = other federal states). Default: 0. */
+  kirchensteuerSatz?: 0 | 8 | 9;
 }
 
 export interface CalculatorState {

@@ -28,11 +28,12 @@ export function Bereich1Section({
 }: Bereich1SectionProps) {
   const bereich1Details = bereich1Ergebnisse[0]?.details;
 
+  const kirchensteuerSatz = ende.kirchensteuerSatz ?? 0;
   const gehaltBereich1 = bereich1Details?.bruttoGehalt ?? Math.max(0, ende.gehaltBereich1);
-  const nettoGehaltBereich1 = bereich1Details?.nettoGehalt ?? berechneNettoGehalt(gehaltBereich1);
+  const nettoGehaltBereich1 = bereich1Details?.nettoGehalt ?? berechneNettoGehalt(gehaltBereich1, undefined, kirchensteuerSatz);
   const zinsSteuerBereich1 =
     bereich1Details?.zinsSteuerBereich1 ??
-    berechneDarlehensZinsenSteuer(aufgelaufeneZinsen, gehaltBereich1);
+    berechneDarlehensZinsenSteuer(aufgelaufeneZinsen, gehaltBereich1, undefined, kirchensteuerSatz);
   const zinsenNettoBereich1 =
     bereich1Details?.zinsenNettoBereich1 ?? aufgelaufeneZinsen - zinsSteuerBereich1;
   const zielnettoBereich1 = ende.zielnettoBereich1 ?? DEFAULT_ZIELNETTO_BEREICH1;
