@@ -27,6 +27,7 @@ import {
   sumEtfWert,
   wachseEtfLots,
 } from "../betrieb";
+import { berechneKirchensteuer } from "../steuer";
 import {
   DEFAULT_ZIELNETTO_BEREICH2,
   REINVESTIERTES_DARLEHEN_ZINSSATZ,
@@ -158,9 +159,11 @@ export function berechneBereich2Jahre(input: Bereich2Input): JahresErgebnis[] {
       verbleibendeJahre,
       state.tilgungsrate
     );
-    let nettoGehalt = berechneNettoGehalt(bruttoGehalt, steuerjahr);
+    const kirchensteuerSatz = state.kirchensteuerSatz ?? 0;
+    let nettoGehalt = berechneNettoGehalt(bruttoGehalt, steuerjahr, kirchensteuerSatz);
     let einkommensteuer = berechneEinkommensteuer(bruttoGehalt, steuerjahr);
     let soli = berechneSoli(einkommensteuer, steuerjahr);
+    let kirchensteuer = berechneKirchensteuer(einkommensteuer, kirchensteuerSatz);
 
     const istLetztesBereich2Jahr = i === state.laufzeitJahre;
     if (endeDarlehenEndfaelligAktiv && restdarlehen > 0) {
@@ -173,7 +176,12 @@ export function berechneBereich2Jahre(input: Bereich2Input): JahresErgebnis[] {
     const privatDarlehenZinsen = privatDarlehenRestschuld * (privatDarlehenZinssatz / 100);
 
     const gesamtDarlehenZinsen = darlehenZinsen + privatDarlehenZinsen;
-    const gesamtDarlehenZinsenSteuer = berechneDarlehensZinsenSteuer(gesamtDarlehenZinsen, bruttoGehalt, steuerjahr);
+    const gesamtDarlehenZinsenSteuer = berechneDarlehensZinsenSteuer(
+      gesamtDarlehenZinsen,
+      bruttoGehalt,
+      steuerjahr,
+      kirchensteuerSatz
+    );
     let darlehenZinsenSteuer = gesamtDarlehenZinsen > 0
       ? gesamtDarlehenZinsenSteuer * (darlehenZinsen / gesamtDarlehenZinsen)
       : 0;
@@ -188,7 +196,14 @@ export function berechneBereich2Jahre(input: Bereich2Input): JahresErgebnis[] {
       ? Math.min(0.95, Math.max(0, (state.holding.steuerfreibetragProzent ?? 95) / 100))
       : 0;
     const { nettoAusschuettung, kstSteuer, ausschuettungsteuer } =
-      berechneNettoAusschuettung(state.gewinnausschuettung, 0.15825, steuerjahr, persönlicherSteuersatz, holdingSteuerfreibetrag);
+      berechneNettoAusschuettung(
+        state.gewinnausschuettung,
+        0.15825,
+        steuerjahr,
+        persönlicherSteuersatz,
+        holdingSteuerfreibetrag,
+        kirchensteuerSatz
+      );
     const zielnetto = endeDarlehenEndfaelligAktiv ? 0 : (state.zielnettoBereich2 ?? DEFAULT_ZIELNETTO_BEREICH2);
     let beitragspflichtigeEinnahmenGkv = bruttoGehalt + darlehenZinsen + privatDarlehenZinsen + state.gewinnausschuettung;
     let gesetzlicheKrankenversicherungBeitrag = berechneGesetzlicheKrankenversicherungBeitrag(
@@ -239,9 +254,15 @@ export function berechneBereich2Jahre(input: Bereich2Input): JahresErgebnis[] {
         bruttoGehalt = maxBezahlbaresBruttoGehalt;
         einkommensteuer = berechneEinkommensteuer(bruttoGehalt, steuerjahr);
         soli = berechneSoli(einkommensteuer, steuerjahr);
-        nettoGehalt = berechneNettoGehalt(bruttoGehalt, steuerjahr);
+        kirchensteuer = berechneKirchensteuer(einkommensteuer, kirchensteuerSatz);
+        nettoGehalt = berechneNettoGehalt(bruttoGehalt, steuerjahr, kirchensteuerSatz);
 
-        const gesamtDarlehenZinsenSteuerNeu = berechneDarlehensZinsenSteuer(gesamtDarlehenZinsen, bruttoGehalt, steuerjahr);
+        const gesamtDarlehenZinsenSteuerNeu = berechneDarlehensZinsenSteuer(
+          gesamtDarlehenZinsen,
+          bruttoGehalt,
+          steuerjahr,
+          kirchensteuerSatz
+        );
         darlehenZinsenSteuer = gesamtDarlehenZinsen > 0
           ? gesamtDarlehenZinsenSteuerNeu * (darlehenZinsen / gesamtDarlehenZinsen)
           : 0;
@@ -334,6 +355,7 @@ export function berechneBereich2Jahre(input: Bereich2Input): JahresErgebnis[] {
     const gesamtSteuer =
       einkommensteuer +
       soli +
+      kirchensteuer +
       kstSteuer +
       ausschuettungsteuer +
       darlehenZinsenSteuer +
@@ -389,6 +411,7 @@ export function berechneBereich2Jahre(input: Bereich2Input): JahresErgebnis[] {
         nettoGehalt,
         einkommensteuer,
         soli,
+        kirchensteuer,
         darlehenZinsen,
         darlehenZinsenSteuer,
         darlehenZinsenNetto,

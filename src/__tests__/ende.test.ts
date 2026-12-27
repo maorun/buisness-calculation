@@ -1172,4 +1172,42 @@ describe("berechneEndeErgebnisse", () => {
       expect(y1.investitionsKreditRestschuld).toBeCloseTo(32000);
     });
   });
+
+  describe("Kirchensteuer", () => {
+    it("increases personal income tax and reduces net salary and net dividend payouts at 9 %", () => {
+      const baseState: EndeState = {
+        geschaeftsfuehrergehalt: 48000,
+        stammkapitalErhoehungEtf: 0,
+        gehaltBereich1: 0,
+        teiltilgungBereich1: 0,
+        gewinnausschuettung: 20000,
+        tilgungsrate: 0,
+        laufzeitJahre: 1,
+        zielnettoBereich1: 17000,
+        zielnettoBereich2: 17000,
+        kirchensteuerSatz: 0,
+      };
+
+      const ohneKist = berechneEndeErgebnisse(baseState, 200000, 50000, 4);
+      const mitKist9 = berechneEndeErgebnisse({ ...baseState, kirchensteuerSatz: 9 }, 200000, 50000, 4);
+
+      expect(mitKist9[0].details.kirchensteuer).toBeGreaterThan(0);
+      expect(mitKist9[0].details.nettoGehalt).toBeLessThan(ohneKist[0].details.nettoGehalt);
+      expect(mitKist9[0].details.darlehenZinsenSteuer).toBeGreaterThan(ohneKist[0].details.darlehenZinsenSteuer);
+      expect(mitKist9[0].details.ausschuettungsteuer).toBeGreaterThan(ohneKist[0].details.ausschuettungsteuer);
+      expect(mitKist9[0].details.nettoAusschuettung).toBeLessThan(ohneKist[0].details.nettoAusschuettung);
+      expect(mitKist9[0].steuer).toBeGreaterThan(ohneKist[0].steuer);
+      expect(mitKist9[0].nettogewinn).toBeLessThan(ohneKist[0].nettogewinn);
+    });
+
+    it("applies the reduced Abgeltungsteuer formula ESt / (4 + k) for 9 % church tax", () => {
+      const ohneKist = berechneNettoAusschuettung(100000, 0.15825, undefined, 0.45, 0, 0);
+      const mitKist9 = berechneNettoAusschuettung(100000, 0.15825, undefined, 0.45, 0, 9);
+
+      const ausschuettung = 100000 * (1 - 0.15825);
+      const expectedTaxRate9 = (1 + 0.055 + 0.09) / (4 + 0.09);
+      expect(mitKist9.ausschuettungsteuer).toBeCloseTo(ausschuettung * expectedTaxRate9, 2);
+      expect(mitKist9.nettoAusschuettung).toBeLessThan(ohneKist.nettoAusschuettung);
+    });
+  });
 });

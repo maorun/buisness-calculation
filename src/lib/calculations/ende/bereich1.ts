@@ -25,6 +25,7 @@ import {
   sumEtfWert,
   wachseEtfLots,
 } from "../betrieb";
+import { berechneKirchensteuer } from "../steuer";
 import {
   DEFAULT_ZIELNETTO_BEREICH1,
   REINVESTIERTES_DARLEHEN_ZINSSATZ,
@@ -124,11 +125,18 @@ export function berechneBereich1Jahr(input: Bereich1Input): Bereich1Output {
   const betriebsausgabenGesamtB1 = jaehrlicheKostenB1 + handyNettoKostenB1 + benefitsKostenB1;
   endePhaseJahr++;
 
+  const kirchensteuerSatz = state.kirchensteuerSatz ?? 0;
   const einkommensteuer = berechneEinkommensteuer(bruttoGehalt, steuerjahr);
   const soli = berechneSoli(einkommensteuer, steuerjahr);
-  const nettoGehalt = berechneNettoGehalt(bruttoGehalt, steuerjahr);
+  const kirchensteuer = berechneKirchensteuer(einkommensteuer, kirchensteuerSatz);
+  const nettoGehalt = berechneNettoGehalt(bruttoGehalt, steuerjahr, kirchensteuerSatz);
 
-  const zinsSteuer = berechneDarlehensZinsenSteuer(aufgelaufeneZinsenNorm, bruttoGehalt, steuerjahr);
+  const zinsSteuer = berechneDarlehensZinsenSteuer(
+    aufgelaufeneZinsenNorm,
+    bruttoGehalt,
+    steuerjahr,
+    kirchensteuerSatz
+  );
   const zinsenNetto = aufgelaufeneZinsenNorm - zinsSteuer;
   const darlehenNettoAuszahlung = darlehensrueckzahlung + zinsenNetto;
 
@@ -216,6 +224,7 @@ export function berechneBereich1Jahr(input: Bereich1Input): Bereich1Output {
     zinsSteuer +
     einkommensteuer +
     soli +
+    kirchensteuer +
     verkaufB1.vorabpauschalesteuer +
     verkaufB1.gmbhSteuer +
     verkaufB1.etfVerkaufssteuer;
@@ -263,6 +272,7 @@ export function berechneBereich1Jahr(input: Bereich1Input): Bereich1Output {
       nettoGehalt,
       einkommensteuer,
       soli,
+      kirchensteuer,
       aufgelaufeneZinsen: aufgelaufeneZinsenNorm,
       zinsSteuerBereich1: zinsSteuer,
       zinsenNettoBereich1: zinsenNetto,

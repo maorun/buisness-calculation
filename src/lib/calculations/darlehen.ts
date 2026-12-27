@@ -1,6 +1,6 @@
 import { DarlehenConfig } from "../types";
 import { Steuerjahr } from "../parameters";
-import { berechneEinkommensteuer, berechneSoli } from "./steuer";
+import { berechneEinkommensteuer, berechneKirchensteuer, berechneSoli } from "./steuer";
 import { MONATE_PRO_JAHR } from "./benefits";
 
 export const DARLEHEN_MONATE_PRO_JAHR = MONATE_PRO_JAHR;
@@ -41,15 +41,18 @@ export function berechneDarlehensjahr(
 export function berechneDarlehensZinsenSteuer(
   zinsen: number,
   bruttoGehalt: number,
-  steuerjahr?: Steuerjahr
+  steuerjahr?: Steuerjahr,
+  kirchensteuerSatz: number = 0
 ): number {
   if (zinsen <= 0) return 0;
   const gehaltNorm = Math.max(0, bruttoGehalt);
   const estNurGehalt = berechneEinkommensteuer(gehaltNorm, steuerjahr);
   const soliNurGehalt = berechneSoli(estNurGehalt, steuerjahr);
+  const kistNurGehalt = berechneKirchensteuer(estNurGehalt, kirchensteuerSatz);
   const estKombiniert = berechneEinkommensteuer(gehaltNorm + zinsen, steuerjahr);
   const soliKombiniert = berechneSoli(estKombiniert, steuerjahr);
-  return (estKombiniert + soliKombiniert) - (estNurGehalt + soliNurGehalt);
+  const kistKombiniert = berechneKirchensteuer(estKombiniert, kirchensteuerSatz);
+  return (estKombiniert + soliKombiniert + kistKombiniert) - (estNurGehalt + soliNurGehalt + kistNurGehalt);
 }
 
 export const berechneDarlehensZinsenSteuerBetrieb = berechneDarlehensZinsenSteuer;

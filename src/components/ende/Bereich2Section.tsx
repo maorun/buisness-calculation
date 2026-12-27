@@ -43,18 +43,23 @@ export function Bereich2Section({
       Math.max(1, ende.laufzeitJahre),
       ende.tilgungsrate
     );
+  const kirchensteuerSatz = ende.kirchensteuerSatz ?? 0;
   const zinsensteuerProJahr = berechneDarlehensZinsenSteuer(
     zinsertragProJahr,
-    ende.geschaeftsfuehrergehalt
+    ende.geschaeftsfuehrergehalt,
+    undefined,
+    kirchensteuerSatz
   );
   const nettoDarlehensauszahlungProJahr =
     tilgungProJahr + (zinsertragProJahr - zinsensteuerProJahr);
 
-  const nettoGehalt = berechneNettoGehalt(ende.geschaeftsfuehrergehalt);
+  const nettoGehalt = berechneNettoGehalt(ende.geschaeftsfuehrergehalt, undefined, kirchensteuerSatz);
   const persoenlicherSteuersatz = (ende.persoenlicherSteuersatz ?? 42) / 100;
   const { steuer: ausschuettungsteuer, methode } = berechneGewinnausschuettungsteuer(
     ende.gewinnausschuettung,
-    persoenlicherSteuersatz
+    persoenlicherSteuersatz,
+    undefined,
+    kirchensteuerSatz
   );
 
   const bereich2DarlehenZinsen = bereich2Details?.darlehenZinsen ?? 0;

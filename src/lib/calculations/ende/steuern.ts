@@ -1,5 +1,5 @@
 import { Steuerjahr, getSteuerjahrParameter } from "../../parameters";
-import { berechneSoli } from "../betrieb";
+import { berechneAbgeltungssteuerSatz, berechneKirchensteuer, berechneSoli } from "../steuer";
 
 /**
  * Tax on Gewinnausschüttung (profit distribution from GmbH to shareholder).
@@ -7,13 +7,15 @@ import { berechneSoli } from "../betrieb";
 export function berechneGewinnausschuettungsteuer(
   ausschuettung: number,
   persönlicherSteuersatz: number = 0.42,
-  steuerjahr?: Steuerjahr
+  steuerjahr?: Steuerjahr,
+  kirchensteuerSatz: number = 0
 ): { steuer: number; methode: string } {
-  const abgeltungssteuer = ausschuettung * 0.25 * (1 + 0.055);
+  const abgeltungssteuer = ausschuettung * berechneAbgeltungssteuerSatz(kirchensteuerSatz);
 
   const teileinkuenfte = ausschuettung * 0.6 * persönlicherSteuersatz;
   const teileinkuenfteSoli = berechneSoli(teileinkuenfte, steuerjahr);
-  const teileinkuenfteGesamt = teileinkuenfte + teileinkuenfteSoli;
+  const teileinkuenfteKist = berechneKirchensteuer(teileinkuenfte, kirchensteuerSatz);
+  const teileinkuenfteGesamt = teileinkuenfte + teileinkuenfteSoli + teileinkuenfteKist;
 
   if (abgeltungssteuer <= teileinkuenfteGesamt) {
     return { steuer: abgeltungssteuer, methode: "Abgeltungssteuer" };
@@ -30,13 +32,19 @@ export function berechneNettoAusschuettung(
   kstRate: number = 0.15825,
   steuerjahr?: Steuerjahr,
   persönlicherSteuersatz: number = 0.42,
-  holdingSteuerfreibetrag: number = 0
+  holdingSteuerfreibetrag: number = 0,
+  kirchensteuerSatz: number = 0
 ): { nettoAusschuettung: number; kstSteuer: number; ausschuettungsteuer: number } {
   const effektiveHoldingSteuerfreibetrag = Math.max(0, Math.min(1, holdingSteuerfreibetrag));
   const effektiveKstRate = kstRate * (1 - effektiveHoldingSteuerfreibetrag);
   const kstSteuer = gewinnVorKSt * effektiveKstRate;
   const ausschuettung = gewinnVorKSt - kstSteuer;
-  const { steuer: ausschuettungsteuer } = berechneGewinnausschuettungsteuer(ausschuettung, persönlicherSteuersatz, steuerjahr);
+  const { steuer: ausschuettungsteuer } = berechneGewinnausschuettungsteuer(
+    ausschuettung,
+    persönlicherSteuersatz,
+    steuerjahr,
+    kirchensteuerSatz
+  );
   const nettoAusschuettung = ausschuettung - ausschuettungsteuer;
   return { nettoAusschuettung, kstSteuer, ausschuettungsteuer };
 }

@@ -27,15 +27,6 @@ No open entry.
 
 ## Priority 2
 
-### Support church tax (Kirchensteuer) on personal income and capital gains
-
-- **Rank:** Feature model. Total 27/40 (use 8, tax 9, harmony 6, safety 4). Effort M. Estimate.
-- **Area:** feature, tax, withdrawal.
-- **Code:** `src/lib/types.ts`, `src/lib/calculations/steuer.ts`, `src/lib/calculations/ende.ts`, `src/components/EndeSection.tsx`.
-- **Problem:** `berechneEinkommensteuer` and `ABGELTUNGSSTEUER_GESAMT` ignore church tax (0 %, 8 %, or 9 %) and the reduced capital gains tax formula (`ESt / (4 + k)`).
-- **Goal:** Add an optional church tax rate (0 %, 8 %, 9 %) to the state and apply it to salary income tax, loan interest tax, and Abgeltungsteuer.
-- **Acceptance test:** Unit tests in `src/__tests__/ende.test.ts` verify that 9 % church tax increases personal income tax and reduces net dividend payouts.
-
 ### Model Teileinkünfteverfahren (§ 3 Nr. 40 EStG) for profit distributions
 
 - **Rank:** Feature model. Total 27/40 (use 7, tax 9, harmony 6, safety 5). Effort M. Estimate.

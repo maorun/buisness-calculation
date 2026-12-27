@@ -125,6 +125,32 @@ export function EndeSetupSection({
           />
         </div>
       </div>
+
+      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 md:p-6">
+        <h3 className="font-semibold text-gray-700 mb-3">Kirchensteuer</h3>
+        <p className="text-xs text-gray-500 mb-4">
+          Optionaler Kirchensteuersatz auf Einkommensteuer (Gehalt, Darlehenszinsen) und Kapitalerträge (Abgeltungsteuer gem. § 32d Abs. 1 EStG).
+        </p>
+        <div className="max-w-sm">
+          <label htmlFor="kirchensteuerSatz" className="block text-sm font-medium text-gray-700 mb-1">
+            Kirchensteuersatz
+          </label>
+          <select
+            id="kirchensteuerSatz"
+            value={ende.kirchensteuerSatz ?? 0}
+            onChange={(e) => {
+              const val = Number(e.target.value);
+              const normalized: 0 | 8 | 9 = val === 8 ? 8 : val === 9 ? 9 : 0;
+              setEnde({ kirchensteuerSatz: normalized });
+            }}
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value={0}>0 % (keine Kirchensteuer)</option>
+            <option value={8}>8 % (Bayern / Baden-Württemberg)</option>
+            <option value={9}>9 % (übrige Bundesländer)</option>
+          </select>
+        </div>
+      </div>
     </>
   );
 }
