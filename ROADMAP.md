@@ -27,15 +27,6 @@ No open entry.
 
 ## Priority 2
 
-### Trigger CI on the default branch (`master`)
-
-- **Rank:** Maintenance model. Total 31/40 (reach 10, safety 9, speed 6, unblocks 6). Effort S. Estimate.
-- **Area:** ci, tech-debt.
-- **Code:** `.github/workflows/ci.yml` (`on.push.branches`).
-- **Problem:** `.github/workflows/ci.yml` runs on pushes to `main` only, while the default branch of this repository is `master`. Pushes to `master` skip lint, test, and production build checks.
-- **Goal:** Add `master` to `on.push.branches` in `.github/workflows/ci.yml`.
-- **Acceptance test:** The `ci` workflow runs on pull requests and on pushes to `master`.
-
 ### Add TypeScript typecheck script and CI step
 
 - **Rank:** Maintenance model. Total 30/40 (reach 10, safety 9, speed 5, unblocks 6). Effort S. Estimate.
