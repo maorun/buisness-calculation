@@ -248,6 +248,8 @@ export interface EndeState {
   privatDarlehenZinssatz?: number;
   /** Optional church tax rate in % (0 = none, 8 = BY/BW, 9 = other federal states). Default: 0. */
   kirchensteuerSatz?: 0 | 8 | 9;
+  /** Tax method for profit distributions: 'auto' (best-of), 'abgeltung', or 'teileinkuenfte' (§ 3 Nr. 40 EStG). */
+  ausschuettungVerfahren?: 'auto' | 'abgeltung' | 'teileinkuenfte';
 }
 
 export interface CalculatorState {
