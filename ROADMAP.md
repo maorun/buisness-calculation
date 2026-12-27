@@ -27,15 +27,6 @@ No open entry.
 
 ## Priority 2
 
-### Model Teileinkünfteverfahren (§ 3 Nr. 40 EStG) for profit distributions
-
-- **Rank:** Feature model. Total 27/40 (use 7, tax 9, harmony 6, safety 5). Effort M. Estimate.
-- **Area:** feature, tax, withdrawal.
-- **Code:** `src/lib/calculations/ende.ts`, `src/lib/calculations/steuer.ts`, `src/lib/types.ts`, `src/components/EndeSection.tsx`.
-- **Problem:** Profit distributions in `ende.ts` always use Abgeltungsteuer and do not model the optional Teileinkünfteverfahren (40 % tax-free, 60 % taxed at personal rate) for shareholders with >= 25 % stake or >= 1 % plus employment.
-- **Goal:** Add a toggle in `EndeState` to choose between Abgeltungsteuer and Teileinkünfteverfahren for `gewinnausschuettung`.
-- **Acceptance test:** `src/__tests__/ende.test.ts` checks that Teileinkünfteverfahren taxes 60 % of the distribution at the personal rate and beats Abgeltungsteuer at low personal tax rates.
-
 ### Add JSON file download and upload for parameters and scenarios
 
 - **Rank:** Feature model. Total 26/40 (use 9, tax 2, harmony 8, safety 7). Effort S. Estimate.

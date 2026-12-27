@@ -1210,4 +1210,63 @@ describe("berechneEndeErgebnisse", () => {
       expect(mitKist9.nettoAusschuettung).toBeLessThan(ohneKist.nettoAusschuettung);
     });
   });
+
+  describe("Teileinkünfteverfahren (§ 3 Nr. 40 EStG)", () => {
+    it("taxes 60 % of the distribution at the personal rate and beats Abgeltungsteuer at low personal rates", () => {
+      const ausschuettung = 20000;
+      const niedrigerSteuersatz = 0.25;
+
+      const teileinkuenfte = berechneGewinnausschuettungsteuer(
+        ausschuettung,
+        niedrigerSteuersatz,
+        undefined,
+        0,
+        "teileinkuenfte"
+      );
+      const abgeltung = berechneGewinnausschuettungsteuer(
+        ausschuettung,
+        niedrigerSteuersatz,
+        undefined,
+        0,
+        "abgeltung"
+      );
+
+      // 60 % of 20,000 * 25 % = 3,000 € (below Soli threshold)
+      expect(teileinkuenfte.methode).toBe("Teileinkünfteverfahren");
+      expect(teileinkuenfte.steuer).toBeCloseTo(3000, 2);
+      expect(abgeltung.methode).toBe("Abgeltungssteuer");
+      expect(teileinkuenfte.steuer).toBeLessThan(abgeltung.steuer);
+    });
+
+    it("applies the selected ausschuettungVerfahren in berechneEndeErgebnisse", () => {
+      const baseState: EndeState = {
+        geschaeftsfuehrergehalt: 0,
+        stammkapitalErhoehungEtf: 0,
+        gehaltBereich1: 0,
+        teiltilgungBereich1: 0,
+        gewinnausschuettung: 20000,
+        persoenlicherSteuersatz: 25,
+        tilgungsrate: 0,
+        laufzeitJahre: 1,
+        zielnettoBereich1: 17000,
+        zielnettoBereich2: 17000,
+      };
+
+      const mitTeileinkuenfte = berechneEndeErgebnisse(
+        { ...baseState, ausschuettungVerfahren: "teileinkuenfte" },
+        200000
+      );
+      const mitAbgeltung = berechneEndeErgebnisse(
+        { ...baseState, ausschuettungVerfahren: "abgeltung" },
+        200000
+      );
+
+      expect(mitTeileinkuenfte[0].details.ausschuettungsteuer).toBeLessThan(
+        mitAbgeltung[0].details.ausschuettungsteuer
+      );
+      expect(mitTeileinkuenfte[0].details.nettoAusschuettung).toBeGreaterThan(
+        mitAbgeltung[0].details.nettoAusschuettung
+      );
+    });
+  });
 });

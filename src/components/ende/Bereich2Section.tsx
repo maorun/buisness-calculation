@@ -59,7 +59,8 @@ export function Bereich2Section({
     ende.gewinnausschuettung,
     persoenlicherSteuersatz,
     undefined,
-    kirchensteuerSatz
+    kirchensteuerSatz,
+    ende.ausschuettungVerfahren ?? "auto"
   );
 
   const bereich2DarlehenZinsen = bereich2Details?.darlehenZinsen ?? 0;
@@ -301,6 +302,26 @@ export function Bereich2Section({
               Netto: {(ende.gewinnausschuettung - ausschuettungsteuer).toLocaleString("de-DE", { minimumFractionDigits: 2 })} €
             </p>
           </div>
+        </div>
+        <div className="mt-3 max-w-sm">
+          <label htmlFor="ausschuettungVerfahren" className="block text-sm font-medium text-gray-700 mb-1">
+            Besteuerungsverfahren (§ 3 Nr. 40 EStG)
+          </label>
+          <select
+            id="ausschuettungVerfahren"
+            value={ende.ausschuettungVerfahren ?? "auto"}
+            onChange={(e) => {
+              const val = e.target.value;
+              const verfahren =
+                val === "abgeltung" || val === "teileinkuenfte" ? val : "auto";
+              setEnde({ ausschuettungVerfahren: verfahren });
+            }}
+            className="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+          >
+            <option value="auto">Automatisch (Günstigerprüfung)</option>
+            <option value="abgeltung">Abgeltungssteuer (25 % + SolZ)</option>
+            <option value="teileinkuenfte">Teileinkünfteverfahren (60 % zum pers. Steuersatz)</option>
+          </select>
         </div>
       </div>
 
