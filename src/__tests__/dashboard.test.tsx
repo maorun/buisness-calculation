@@ -72,6 +72,8 @@ describe("Dashboard", () => {
     expect(screen.getByText("Dashboard")).toBeTruthy();
     expect(screen.getByText("Kritische Kennzahlen")).toBeTruthy();
     expect(screen.getByText("Endvermögen")).toBeTruthy();
+    expect(screen.getByText("GmbH-Vorteil")).toBeTruthy();
+    expect(screen.getByText("Break-even")).toBeTruthy();
     expect(screen.getByText("Nettogewinn")).toBeTruthy();
     expect(screen.getByText("Steuerlast")).toBeTruthy();
     expect(screen.getByText("Liquidität")).toBeTruthy();

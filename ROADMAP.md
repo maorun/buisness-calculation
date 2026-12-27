@@ -27,15 +27,6 @@ No open entry.
 
 ## Priority 2
 
-### Add break-even year and GmbH advantage KPI card
-
-- **Rank:** Feature model. Total 28/40 (use 9, tax 4, harmony 8, safety 7). Effort M. Estimate.
-- **Area:** feature, ui, scenarios.
-- **Code:** `src/lib/calculations/gesamtvergleich.ts` (`berechneGesamtvergleichKpi`), `src/app/page.tsx`, `src/components/VergleichsDiagramm.tsx`.
-- **Problem:** The dashboard shows end wealth values, but does not calculate or display the break-even year when the GmbH overtakes the private portfolio across `Betrieb` and `Ende`.
-- **Goal:** Compute the break-even year in `gesamtvergleich.ts` and show a clear winner badge and break-even indicator on the main dashboard.
-- **Acceptance test:** `src/__tests__/gesamtvergleich.test.ts` checks the break-even year when GmbH overtakes private wealth and returns `null` when no break-even occurs.
-
 ### Split `EndeSection.tsx` into focused subcomponents
 
 - **Rank:** Maintenance model. Total 28/40 (reach 7, safety 6, speed 7, unblocks 8). Effort L. Estimate.

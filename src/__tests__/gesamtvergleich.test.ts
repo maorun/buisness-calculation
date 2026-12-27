@@ -308,4 +308,88 @@ describe("berechneGesamtvergleichZeitreihe", () => {
     expect(kpi.gmbhGesamtwert).toBe(103000);
     expect(zeitreihe[1].gmbh).toBe(103000);
   });
+
+  it("computes the break-even year when GmbH overtakes private wealth", () => {
+    const betriebsErgebnisseOvertake: JahresErgebnis[] = [
+      {
+        jahr: 1,
+        gesamtvermoegen: 10000,
+        gewinn: 0,
+        steuer: 0,
+        nettogewinn: 0,
+        details: { nettovermoegen: 10000, kumulierterKonsumwert: 0 },
+      },
+      {
+        jahr: 2,
+        gesamtvermoegen: 120000,
+        gewinn: 0,
+        steuer: 0,
+        nettogewinn: 0,
+        details: { nettovermoegen: 120000, kumulierterKonsumwert: 0 },
+      },
+    ];
+    const endeErgebnisseOvertake: JahresErgebnis[] = [
+      {
+        jahr: 1,
+        gesamtvermoegen: 140000,
+        gewinn: 0,
+        steuer: 0,
+        nettogewinn: 0,
+        details: { firmenDarlehensverbindlichkeit: 0, restdarlehen: 0, kumulierterKonsumwert: 0 },
+      },
+    ];
+    const betriebMitKapital: BetriebState = {
+      ...basisBetrieb,
+      startkapital: 50000,
+      etfRendite: 5,
+      laufzeitJahre: 2,
+    };
+
+    const kpi = berechneGesamtvergleichKpi(
+      betriebMitKapital,
+      1,
+      endeErgebnisseOvertake,
+      betriebsErgebnisseOvertake
+    );
+
+    expect(kpi.breakEvenJahr).toBe(2);
+  });
+
+  it("returns null for breakEvenJahr when GmbH never overtakes private wealth", () => {
+    const betriebsErgebnisseBehind: JahresErgebnis[] = [
+      {
+        jahr: 1,
+        gesamtvermoegen: 10000,
+        gewinn: 0,
+        steuer: 0,
+        nettogewinn: 0,
+        details: { nettovermoegen: 10000, kumulierterKonsumwert: 0 },
+      },
+    ];
+    const endeErgebnisseBehind: JahresErgebnis[] = [
+      {
+        jahr: 1,
+        gesamtvermoegen: 12000,
+        gewinn: 0,
+        steuer: 0,
+        nettogewinn: 0,
+        details: { firmenDarlehensverbindlichkeit: 0, restdarlehen: 0, kumulierterKonsumwert: 0 },
+      },
+    ];
+    const betriebMitKapital: BetriebState = {
+      ...basisBetrieb,
+      startkapital: 50000,
+      etfRendite: 5,
+      laufzeitJahre: 1,
+    };
+
+    const kpi = berechneGesamtvergleichKpi(
+      betriebMitKapital,
+      1,
+      endeErgebnisseBehind,
+      betriebsErgebnisseBehind
+    );
+
+    expect(kpi.breakEvenJahr).toBeNull();
+  });
 });
