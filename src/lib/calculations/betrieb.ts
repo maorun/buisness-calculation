@@ -38,6 +38,9 @@ import {
   berechneInternetPauschaleJaehrlich,
   berechneVermoegenswirksameLeistungenJaehrlich,
   berechneEssenszuschussJaehrlich,
+  berechneGesundheitsfoerderungJaehrlich,
+  berechneKinderbetreuungJaehrlich,
+  berechneMitarbeiterbeteiligungJaehrlich,
   berechneDienstwagenGmbhKosten,
   berechneDienstwagenGeldwerterVorteil,
 } from "./benefits";
@@ -112,12 +115,18 @@ export function berechneBetriebskostenPosten(
   const bAVJaehrlich = berechneBavJaehrlich(benefits, steuerjahr);
   const internetJaehrlich = berechneInternetPauschaleJaehrlich(benefits);
   const vlJaehrlich = berechneVermoegenswirksameLeistungenJaehrlich(benefits);
+  const gesundheitJaehrlich = berechneGesundheitsfoerderungJaehrlich(benefits);
+  const kinderJaehrlich = berechneKinderbetreuungJaehrlich(benefits);
+  const beteiligungJaehrlich = berechneMitarbeiterbeteiligungJaehrlich(benefits);
   const benefitsPosten = [
     { label: "Tankgutschein", wert: tankgutscheinJaehrlich },
     { label: "Essenszuschuss", wert: essenszuschussJaehrlich },
     { label: "bAV-Beitrag", wert: bAVJaehrlich },
     { label: "Internetpauschale", wert: internetJaehrlich },
     { label: "Vermögenswirksame Leistungen", wert: vlJaehrlich },
+    ...(gesundheitJaehrlich > 0 ? [{ label: "Gesundheitsförderung (§ 3 Nr. 34 EStG)", wert: gesundheitJaehrlich }] : []),
+    ...(kinderJaehrlich > 0 ? [{ label: "Kinderbetreuung (§ 3 Nr. 33 EStG)", wert: kinderJaehrlich }] : []),
+    ...(beteiligungJaehrlich > 0 ? [{ label: "Mitarbeiterbeteiligung (§ 3 Nr. 39 EStG)", wert: beteiligungJaehrlich }] : []),
     { label: "Strategieessen", wert: (benefits.strategieessenAktiv ?? true) ? Math.max(0, benefits.strategieessen) : 0 },
     ...(dienstwagenGmbhKosten > 0 ? [{ label: "Dienstwagen (GmbH-Kosten)", wert: dienstwagenGmbhKosten }] : []),
     { label: `Firmenhandy (alle ${handyConfig.ersatzzyklusJahre} Jahre)`, wert: handyNettoKosten },
@@ -254,7 +263,7 @@ export function berechneBetriebsErgebnisse(state: BetriebState): JahresErgebnis[
     // Phone costs are operating expenses (Betriebsausgabe), deducted from taxable profit.
     const handyConfig = state.firmenhandy ?? DEFAULT_FIRMENHANDY_CONFIG;
     const handyNettoKosten = berechneHandyNettoKostenProJahr(jahr, handyConfig);
-    const benefitsKosten = berechneBenefitsKosten(state.benefits);
+    const benefitsKosten = berechneBenefitsKosten(state.benefits, state.steuerjahr);
     const iabJahr = Math.max(0, state.investitionsabzugsbetragJahr ?? 0);
     const iabJaehrlich = jahr === iabJahr ? Math.max(0, state.investitionsabzugsbetrag ?? 0) : 0;
     const pensionszusageJaehrlich = Math.max(0, state.pensionszusageJaehrlich ?? 0);

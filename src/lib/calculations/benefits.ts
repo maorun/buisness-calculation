@@ -173,15 +173,29 @@ export function berechneBenefitsSteuerersparnis(
 /**
  * Benefits are deductible operating expenses and therefore part of annual Betriebsausgaben.
  */
-export function berechneBenefitsKosten(benefits: BenefitConfig): number {
+export function berechneBenefitsKosten(benefits: BenefitConfig, steuerjahr: number = 2025): number {
   const tankJahr = berechneTankgutscheinJaehrlich(benefits);
   const essenszuschussJahr = berechneEssenszuschussJaehrlich(benefits);
   const strategieessen = (benefits.strategieessenAktiv ?? true) ? Math.max(0, benefits.strategieessen) : 0;
   const dienstwagenKosten = berechneDienstwagenGmbhKosten(benefits);
-  const bavJahr = berechneBavJaehrlich(benefits);
+  const bavJahr = berechneBavJaehrlich(benefits, steuerjahr);
   const internetJahr = berechneInternetPauschaleJaehrlich(benefits);
   const vlJahr = berechneVermoegenswirksameLeistungenJaehrlich(benefits);
-  return tankJahr + essenszuschussJahr + strategieessen + dienstwagenKosten + bavJahr + internetJahr + vlJahr;
+  const gesundheitJahr = berechneGesundheitsfoerderungJaehrlich(benefits);
+  const kinderJahr = berechneKinderbetreuungJaehrlich(benefits);
+  const beteiligungJahr = berechneMitarbeiterbeteiligungJaehrlich(benefits);
+  return (
+    tankJahr +
+    essenszuschussJahr +
+    strategieessen +
+    dienstwagenKosten +
+    bavJahr +
+    internetJahr +
+    vlJahr +
+    gesundheitJahr +
+    kinderJahr +
+    beteiligungJahr
+  );
 }
 
 export function berechneTankgutscheinJaehrlich(benefits: BenefitConfig): number {
@@ -252,9 +266,8 @@ export function berechneKonsumNutzenwertProJahr(
   handyConfig: FirmenhandyConfig = DEFAULT_FIRMENHANDY_CONFIG
 ): number {
   const dienstwagenPrivatNutzen = benefits.dienstwagen?.aktiv
-    ? (benefits.dienstwagen.methode === "fahrtenbuch"
-        ? benefits.dienstwagen.jaehrlicheGesamtkosten * (Math.min(100, Math.max(0, benefits.dienstwagen.anteilPrivatProzent)) / 100)
-        : berechneDienstwagenGeldwerterVorteil(benefits.dienstwagen))
+    ? benefits.dienstwagen.jaehrlicheGesamtkosten *
+      (Math.min(100, Math.max(0, benefits.dienstwagen.anteilPrivatProzent)) / 100)
     : 0;
 
   return berechneTankgutscheinJaehrlich(benefits)

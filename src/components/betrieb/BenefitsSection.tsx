@@ -13,6 +13,8 @@ import { InputField } from "./FormFields";
 const BENEFIT_MAX_VALUES = {
   tankgutschein: 50,
   essenszuschussTageProJahr: 366,
+  gesundheitsfoerderungJaehrlich: 600,
+  mitarbeiterbeteiligungJaehrlich: 2000,
 } as const;
 
 interface BenefitsSectionProps {
@@ -383,6 +385,89 @@ export function BenefitsSection({ betrieb, setBetrieb }: BenefitsSectionProps) {
               onChange={(v) => updateBenefits("strategieessen", v)}
               suffix="€/Jahr"
               hint="Voll abzugsfähige Betriebsausgabe"
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Gesundheitsförderung (§ 3 Nr. 34 EStG) */}
+      <div className="mb-4">
+        <div className="flex items-center gap-3 mb-2">
+          <input
+            type="checkbox"
+            id="gesundheitsfoerderungAktiv"
+            checked={betrieb.benefits.gesundheitsfoerderungAktiv ?? false}
+            onChange={(e) => toggleBenefitAktiv("gesundheitsfoerderungAktiv", e.target.checked)}
+            className="h-4 w-4 rounded border-gray-300 text-blue-600"
+          />
+          <label htmlFor="gesundheitsfoerderungAktiv" className="text-sm text-gray-700">
+            Gesundheitsförderung aktiv (§ 3 Nr. 34 EStG)
+          </label>
+        </div>
+        {(betrieb.benefits.gesundheitsfoerderungAktiv ?? false) && (
+          <div className="pl-7">
+            <InputField
+              label="Gesundheitsförderung (€/Jahr)"
+              value={betrieb.benefits.gesundheitsfoerderungJaehrlich ?? 0}
+              onChange={(v) => updateBenefits("gesundheitsfoerderungJaehrlich", v)}
+              suffix="€/Jahr"
+              hint="Max. 600 €/Jahr steuer- und SV-frei"
+              max={600}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Kinderbetreuung (§ 3 Nr. 33 EStG) */}
+      <div className="mb-4">
+        <div className="flex items-center gap-3 mb-2">
+          <input
+            type="checkbox"
+            id="kinderbetreuungAktiv"
+            checked={betrieb.benefits.kinderbetreuungAktiv ?? false}
+            onChange={(e) => toggleBenefitAktiv("kinderbetreuungAktiv", e.target.checked)}
+            className="h-4 w-4 rounded border-gray-300 text-blue-600"
+          />
+          <label htmlFor="kinderbetreuungAktiv" className="text-sm text-gray-700">
+            Kinderbetreuung aktiv (§ 3 Nr. 33 EStG)
+          </label>
+        </div>
+        {(betrieb.benefits.kinderbetreuungAktiv ?? false) && (
+          <div className="pl-7">
+            <InputField
+              label="Kinderbetreuungszuschuss (€/Monat)"
+              value={betrieb.benefits.kinderbetreuungMonatlich ?? 0}
+              onChange={(v) => updateBenefits("kinderbetreuungMonatlich", v)}
+              suffix="€/Monat"
+              hint="Steuer- und SV-freier Zuschuss für nicht schulpflichtige Kinder"
+            />
+          </div>
+        )}
+      </div>
+
+      {/* Mitarbeiterbeteiligung (§ 3 Nr. 39 EStG) */}
+      <div className="mb-4">
+        <div className="flex items-center gap-3 mb-2">
+          <input
+            type="checkbox"
+            id="mitarbeiterbeteiligungAktiv"
+            checked={betrieb.benefits.mitarbeiterbeteiligungAktiv ?? false}
+            onChange={(e) => toggleBenefitAktiv("mitarbeiterbeteiligungAktiv", e.target.checked)}
+            className="h-4 w-4 rounded border-gray-300 text-blue-600"
+          />
+          <label htmlFor="mitarbeiterbeteiligungAktiv" className="text-sm text-gray-700">
+            Mitarbeiterbeteiligung aktiv (§ 3 Nr. 39 EStG)
+          </label>
+        </div>
+        {(betrieb.benefits.mitarbeiterbeteiligungAktiv ?? false) && (
+          <div className="pl-7">
+            <InputField
+              label="Mitarbeiterbeteiligung (€/Jahr)"
+              value={betrieb.benefits.mitarbeiterbeteiligungJaehrlich ?? 0}
+              onChange={(v) => updateBenefits("mitarbeiterbeteiligungJaehrlich", v)}
+              suffix="€/Jahr"
+              hint="Max. 2.000 €/Jahr steuerfrei"
+              max={2000}
             />
           </div>
         )}

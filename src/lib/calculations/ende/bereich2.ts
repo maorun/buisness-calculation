@@ -135,7 +135,7 @@ export function berechneBereich2Jahre(input: Bereich2Input): JahresErgebnis[] {
 
     const jaehrlicheKosten = berechneBetriebskosten(kosten);
     const handyNettoKosten = berechneHandyNettoKostenProJahr(endePhaseJahr, firmenhandy);
-    const benefitsKosten = berechneBenefitsKosten(benefits);
+    const benefitsKosten = berechneBenefitsKosten(benefits, steuerjahr);
     const essenszuschussNutzen = berechneEssenszuschussJaehrlich(benefits);
     const konsumNutzenwert = berechneKonsumNutzenwertProJahr(endePhaseJahr, benefits, firmenhandy);
     kumulierterKonsumwert += konsumNutzenwert;
