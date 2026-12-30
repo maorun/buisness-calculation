@@ -134,7 +134,7 @@ describe("Steuer-Optimierer & Minimaler Geldeinsatz", () => {
 
     const minSplit = berechneMinimalenGeldeinsatz(state, 1200, 50);
     expect(minSplit.fuerZielNettoMonatlich).toBeGreaterThan(0);
-    expect(minSplit.mitDarlehensSplit.darlehen).toBeGreaterThan(0);
+    expect(minSplit.mitDarlehensSplit?.darlehen).toBeGreaterThan(0);
 
     const kurve = berechneKapitalZeitKurve(state, 250000);
     expect(kurve.length).toBe(5);

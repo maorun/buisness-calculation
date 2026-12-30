@@ -140,16 +140,28 @@ export function erstellePresetSzenario(
         darlehen: { ...basisState.betrieb.darlehen },
         benefits: {
           ...basisState.betrieb.benefits,
-          dienstwagen: { ...basisState.betrieb.benefits.dienstwagen },
+          dienstwagen: basisState.betrieb.benefits.dienstwagen
+            ? { ...basisState.betrieb.benefits.dienstwagen }
+            : undefined,
         },
-        firmenhandy: { ...basisState.betrieb.firmenhandy },
-        stillerGesellschafter: { ...basisState.betrieb.stillerGesellschafter },
-        holding: { ...basisState.betrieb.holding },
+        firmenhandy: basisState.betrieb.firmenhandy
+          ? { ...basisState.betrieb.firmenhandy }
+          : undefined,
+        stillerGesellschafter: basisState.betrieb.stillerGesellschafter
+          ? { ...basisState.betrieb.stillerGesellschafter }
+          : undefined,
+        holding: basisState.betrieb.holding
+          ? { ...basisState.betrieb.holding }
+          : undefined,
       },
       ende: {
         ...basisState.ende,
-        holding: { ...basisState.ende.holding },
-        benefitAktiv: { ...basisState.ende.benefitAktiv },
+        holding: basisState.ende.holding
+          ? { ...basisState.ende.holding }
+          : undefined,
+        benefitAktiv: basisState.ende.benefitAktiv
+          ? { ...basisState.ende.benefitAktiv }
+          : undefined,
       },
     },
   };
@@ -190,7 +202,9 @@ export function erstelleZeroTaxPresetSzenarien(
           bavAktiv: false,
           internetPauschaleAktiv: false,
           vermoegenswirksameLeistungenAktiv: false,
-          dienstwagen: { ...basisState.betrieb.benefits.dienstwagen, aktiv: false },
+          dienstwagen: basisState.betrieb.benefits.dienstwagen
+            ? { ...basisState.betrieb.benefits.dienstwagen, aktiv: false }
+            : undefined,
         },
         firmenhandy: {
           ...(basisState.betrieb.firmenhandy ?? { anschaffungskosten: 1000, restwertQuote: 0.1, ersatzzyklusJahre: 3, aktiv: false }),

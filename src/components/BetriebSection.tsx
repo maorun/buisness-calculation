@@ -60,7 +60,9 @@ export function BetriebSection() {
                 bavAktiv: false,
                 internetPauschaleAktiv: false,
                 vermoegenswirksameLeistungenAktiv: false,
-                dienstwagen: { ...betrieb.benefits.dienstwagen, aktiv: false },
+                dienstwagen: betrieb.benefits.dienstwagen
+                  ? { ...betrieb.benefits.dienstwagen, aktiv: false }
+                  : undefined,
               },
               firmenhandy: {
                 ...(betrieb.firmenhandy ?? {
