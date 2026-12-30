@@ -665,7 +665,7 @@ describe("berechneEndeErgebnisse", () => {
       );
     });
 
-    it("Bereich 1: firmenEtfVermoegen accounts for reinvestiertes Darlehen flowing back into the GmbH", () => {
+    it("Bereich 1: firmenEtfVermoegen does not double-count reinvestiertes Darlehen already in ETF", () => {
       const etfStart = 50000;
       const principal = 10000;
       const aufgelaufeneZinsen = 1500;
@@ -675,26 +675,22 @@ describe("berechneEndeErgebnisse", () => {
       const bruttoGehalt = endfaelligState.gehaltBereich1;
       const reinvestiertesDarlehen = principal - bereich1.details.teiltilgungBereich1;
       // Net ETF after Bereich 1: grow (rendite=0 here), pay out teiltilgung + interest + salary +
-      // Betriebskosten + taxes (including etfVerkaufssteuer), receive new loan back
+      // Betriebskosten + taxes (including etfVerkaufssteuer). Reinvested loan remains in ETF without re-adding.
       const expectedEtf = etfStart
-        - (bereich1.details.teiltilgungBereich1 + aufgelaufeneZinsen + bruttoGehalt + bereich1.details.betriebsausgabenGesamt + bereich1.details.vorabpauschalesteuer + bereich1.details.gmbhSteuer + bereich1.details.etfVerkaufssteuer)
-        + reinvestiertesDarlehen;
+        - (bereich1.details.teiltilgungBereich1 + aufgelaufeneZinsen + bruttoGehalt + bereich1.details.betriebsausgabenGesamt + bereich1.details.vorabpauschalesteuer + bereich1.details.gmbhSteuer + bereich1.details.etfVerkaufssteuer);
       expect(bereich1.details.firmenEtfVermoegen).toBeCloseTo(expectedEtf);
       // nettovermoegen = ETF - new loan
       expect(bereich1.details.firmenNettovermoegen).toBeCloseTo(expectedEtf - reinvestiertesDarlehen);
     });
 
-    it("Bereich 1: firmenEtfVermoegen always includes full reinvestiertes Darlehen even when ETF starts at 0", () => {
-      // Regression: previously Math.max(0, etf - outflows + reinvested) could clip the re-lending
-      // to 0 when etf - outflows < 0, losing the reinvested principal from the firm's ETF.
-      // Use zielnettoBereich1: 0 to ensure no teiltilgung → reinvestiertesDarlehen = full principal.
+    it("Bereich 1: firmenEtfVermoegen stays 0 when ETF starts at 0 (no artificial capital jump)", () => {
       const state = { ...endfaelligState, gehaltBereich1: 0, zielnettoBereich1: 0 };
       const principal = 10000;
       const results = berechneEndeErgebnisse(state, 0, principal, 0, 0, true);
       const bereich1 = results[0];
-      // All principal is re-lent → ETF must hold exactly the reinvested amount
+      // Principal remains tracked as new loan liability, without creating phantom ETF assets
       expect(bereich1.details.neuesDarlehenStart).toBeCloseTo(principal);
-      expect(bereich1.details.firmenEtfVermoegen).toBeGreaterThanOrEqual(principal);
+      expect(bereich1.details.firmenEtfVermoegen).toBe(0);
     });
 
     it("Bereich 2: uses the new 3%-loan instead of dropping restdarlehen to 0", () => {
@@ -1324,6 +1320,59 @@ describe("berechneEndeErgebnisse", () => {
       const holdingStreubesitz = { aktiv: true, steuerfreibetragProzent: 95, beteiligungsquoteProzent: 5 };
       expect(berechneEffektivenHoldingDividendenFreibetrag(holdingStreubesitz)).toBe(0);
       expect(berechneEffektivenHoldingVeraeusserungsFreibetrag(holdingStreubesitz)).toBeCloseTo(0.95, 4);
+    });
+  });
+
+  describe("0-€-Steuer Entnahme-Optionen", () => {
+    it("solves Grundfreibetrag zero-tax payout, Teileinkünfte limit, and salary sweet spot", () => {
+      const {
+        berechneGrundfreibetragZeroTaxPayout,
+        berechneMaxSteuerfreieAusschuettungTeileinkuenfte,
+        berechneGehaltEffizienzPunkte,
+        berechneSteuerfreiesLiquidationsLimit,
+        berechneHoldingReinvestitionsKaskade,
+      } = require("@/lib/calculations/ende");
+
+      const single = berechneGrundfreibetragZeroTaxPayout(2026, false, 0);
+      const joint = berechneGrundfreibetragZeroTaxPayout(2026, true, 0);
+      expect(joint.grundfreibetrag).toBe(single.grundfreibetrag * 2);
+      expect(berechneEinkommensteuer(single.maxBruttoGehaltUndZinsen, 2026)).toBe(0);
+
+      const maxDiv = berechneMaxSteuerfreieAusschuettungTeileinkuenfte(2026, false, 0);
+      expect(maxDiv).toBeCloseTo(12348 / 0.6, 2);
+
+      const cliff = berechneGehaltEffizienzPunkte(2026, false, 0);
+      expect(cliff.sweetSpot.einkommensteuer).toBe(0);
+
+      const liqLimit = berechneSteuerfreiesLiquidationsLimit(25000, 2026, false);
+      expect(liqLimit).toBeGreaterThan(25000);
+
+      const kaskade = berechneHoldingReinvestitionsKaskade(100000, 7, 15);
+      expect(kaskade.holdingEndvermoegen).toBeGreaterThan(kaskade.privatEndvermoegen);
+    });
+
+    it("applies tax-free Einlagekonto (§ 27 KStG) and Entnahme-Leiter (0 € personal tax)", () => {
+      const state: EndeState = {
+        geschaeftsfuehrergehalt: 30000,
+        stammkapitalErhoehungEtf: 0,
+        gehaltBereich1: 0,
+        teiltilgungBereich1: 0,
+        gewinnausschuettung: 15000,
+        persoenlicherSteuersatz: 42,
+        tilgungsrate: 0,
+        laufzeitJahre: 1,
+        zielnettoBereich1: 0,
+        zielnettoBereich2: 0,
+        entnahmeLeiterAktiv: true,
+        einlagekontoNutzungAktiv: true,
+      };
+
+      const ergebnisse = berechneEndeErgebnisse(
+        state, 200000, 0, 0, 0, false, 0, [], undefined, undefined,
+        0.29825, 0.15825, 0.14, 2026, 0, 0, [], undefined, undefined, 20000
+      );
+      expect(ergebnisse[0].details.einkommensteuer).toBe(0);
+      expect(ergebnisse[0].details.ausschuettungsteuer).toBe(0);
     });
   });
 });

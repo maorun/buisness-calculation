@@ -19,7 +19,7 @@ import {
 } from "@/lib/calculations/betrieb";
 import { berechneEndeErgebnisse, berechneHoldingSzenarioVergleich, HoldingSzenarioVergleich } from "@/lib/calculations/ende";
 import { berechneGesamtkosten } from "@/lib/calculations/gruendung";
-import { erstelleAllePresetSzenarien } from "@/lib/calculations/szenarien";
+import { erstelleAllePresetSzenarien, erstelleZeroTaxPresetSzenarien } from "@/lib/calculations/szenarien";
 import { validiereImportPayload } from "@/lib/validations";
 import { JahresErgebnis } from "@/lib/types";
 import { DEFAULT_STEUERJAHR } from "@/lib/parameters";
@@ -162,6 +162,7 @@ interface CalculatorStore extends CalculatorState {
   loadScenario: (id: string) => void;
   deleteScenario: (id: string) => void;
   loadPresetScenarios: () => void;
+  loadZeroTaxPresetScenarios: () => void;
 
   // Kosten list management
   addGruendungskosten: (position: Omit<KostenPosition, "id">) => void;
@@ -275,6 +276,20 @@ export const useCalculatorStore = create<CalculatorStore>()(
   loadPresetScenarios: () =>
     set((state) => {
       const presets = erstelleAllePresetSzenarien({
+        gruendung: state.gruendung,
+        betrieb: state.betrieb,
+        ende: state.ende,
+      });
+      const existingIds = new Set(state.scenarios.map((s) => s.id));
+      const newPresets = presets.filter((p) => !existingIds.has(p.id));
+      return {
+        scenarios: [...state.scenarios, ...newPresets],
+      };
+    }),
+
+  loadZeroTaxPresetScenarios: () =>
+    set((state) => {
+      const presets = erstelleZeroTaxPresetSzenarien({
         gruendung: state.gruendung,
         betrieb: state.betrieb,
         ende: state.ende,
@@ -437,7 +452,8 @@ export const useCalculatorStore = create<CalculatorStore>()(
       get().betrieb.anzahlKinder,
       investitionen,
       initialInvestitionsKapitalWerte,
-      initialInvestitionsKreditRestschuldWerte
+      initialInvestitionsKreditRestschuldWerte,
+      letztesBetriebsergebnis?.details.steuerlichesEinlagekonto ?? 0
     );
   },
 

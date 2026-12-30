@@ -47,6 +47,15 @@ describe("Eingabevalidierung", () => {
   it("liefert für plausible Standardwerte keine Warnung", () => {
     expect(ermittleEingabeWarnungen(betrieb, ende)).toEqual([]);
   });
+
+  it("warnt bei Steuer-Lecks wie Abgeltungsteuer bei 15 % persönlichem Steuersatz", () => {
+    const warnungen = ermittleEingabeWarnungen(
+      { ...betrieb, sparerpauschbetrag: 0 },
+      { ...ende, persoenlicherSteuersatz: 15, gewinnausschuettung: 20000, ausschuettungVerfahren: "abgeltung" }
+    );
+    expect(warnungen.some((w) => w.includes("Teileinkünfteverfahren"))).toBe(true);
+    expect(warnungen.some((w) => w.includes("Sparerpauschbetrag"))).toBe(true);
+  });
 });
 
 import { validiereImportPayload } from "@/lib/validations";
@@ -87,5 +96,25 @@ describe("validiereImportPayload und loadState", () => {
       ).toThrow();
       expect(useCalculatorStore.getState().betrieb.startkapital).toBe(initialStartkapital);
     }
+  });
+
+  it("warnt vor vGA (> 8 % Darlehenszins), Streubesitzdividenden (§ 8b Abs. 4 KStG) und Liebhaberei", () => {
+    const { pruefeSteuerRisikoHinweise } = require("@/lib/validations");
+    const store = useCalculatorStore.getState();
+    const hints = pruefeSteuerRisikoHinweise({
+      gruendung: store.gruendung,
+      betrieb: {
+        ...store.betrieb,
+        startkapital: 0,
+        simulierterGewinn: 0,
+        etfFondsTyp: "direktaktien",
+        direktaktienDividendenAnteil: 20,
+        darlehen: { ...store.betrieb.darlehen, betrag: 0, zinssatz: 12 },
+      },
+      ende: store.ende,
+    });
+    expect(hints.some((h: string) => h.includes("vGA"))).toBe(true);
+    expect(hints.some((h: string) => h.includes("Streubesitz"))).toBe(true);
+    expect(hints.some((h: string) => h.includes("Liebhaberei"))).toBe(true);
   });
 });

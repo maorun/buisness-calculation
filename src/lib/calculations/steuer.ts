@@ -39,7 +39,16 @@ export const ETF_TEILFREISTELLUNG_SAETZE: Record<
     privat: 0,
     gmbh: 0,
   },
+  direktaktien: {
+    label: "Direktaktien (§ 8b KStG: 95 % GmbH / 0 % Privat)",
+    privat: 0,
+    gmbh: 0.95,
+  },
 };
+
+export function isDirektaktien(fondsTyp?: EtfFondsTyp): boolean {
+  return fondsTyp === "direktaktien";
+}
 
 export function getEtfTeilfreistellung(fondsTyp?: EtfFondsTyp): {
   privat: number;
@@ -209,6 +218,112 @@ export function berechneSoli(einkommensteuer: number, steuerjahr?: Steuerjahr): 
 
 export const berechneSoliBetrieb = berechneSoli;
 
+export function getGrundfreibetrag(
+  steuerjahr?: Steuerjahr,
+  zusammenveranlagung: boolean = false
+): number {
+  const base = getSteuerjahrParameter(steuerjahr).grundfreibetrag;
+  return zusammenveranlagung ? base * 2 : base;
+}
+
+export function getSparerpauschbetrag(
+  basis: number = DEFAULT_SPARERPAUSCHBETRAG,
+  zusammenveranlagung: boolean = false
+): number {
+  const clean = Math.max(0, basis);
+  return zusammenveranlagung ? clean * 2 : clean;
+}
+
+export function berechneEinkommensteuerMitSplitting(
+  zvE: number,
+  steuerjahr?: Steuerjahr,
+  zusammenveranlagung: boolean = false
+): number {
+  if (!zusammenveranlagung) {
+    return berechneEinkommensteuer(zvE, steuerjahr);
+  }
+  return 2 * berechneEinkommensteuer(Math.max(0, zvE) / 2, steuerjahr);
+}
+
+export function berechneSoliMitSplitting(
+  einkommensteuer: number,
+  steuerjahr?: Steuerjahr,
+  zusammenveranlagung: boolean = false
+): number {
+  if (!zusammenveranlagung) {
+    return berechneSoli(einkommensteuer, steuerjahr);
+  }
+  const params = getSteuerjahrParameter(steuerjahr);
+  const freigrenze = params.soliFreigrenzeEinkommensteuer * 2;
+  if (einkommensteuer <= freigrenze) return 0;
+  const volleSoli = einkommensteuer * SOLI;
+  const milderungsSoli = (einkommensteuer - freigrenze) * params.soliMilderungFaktor;
+  return Math.floor(Math.min(volleSoli, milderungsSoli));
+}
+
+export const GEWST_FINANZIERUNGSFREIBETRAG = 200000;
+
+/**
+ * § 8 Nr. 1 lit. a GewStG: 25 % of financing expenses exceeding the 200,000 €
+ * allowance are added back to Gewerbeertrag.
+ */
+export function berechneGewStHinzurechnungFinanzierung(zinsen: number): number {
+  const clean = Math.max(0, zinsen);
+  if (clean <= GEWST_FINANZIERUNGSFREIBETRAG) return 0;
+  return (clean - GEWST_FINANZIERUNGSFREIBETRAG) * 0.25;
+}
+
+/**
+ * Corporate zero-tax profit ceiling per year absorbed by deductible costs,
+ * loan interest, and loss carryforward.
+ */
+export function berechneKoerperschaftsteuerNullungsGrenze(
+  betriebsausgaben: number,
+  zinsen: number,
+  verlustvortrag: number
+): number {
+  return Math.max(0, betriebsausgaben) + Math.max(0, zinsen) + Math.max(0, verlustvortrag);
+}
+
+/**
+ * Computes the silent-partner profit share (%) needed to bring GmbH taxable
+ * profit to 0 € while respecting the partner's Grundfreibetrag threshold.
+ */
+export function berechneStillerGesellschafterNullungsAnteile(
+  gmbhGewinnVorStillem: number,
+  einlage: number,
+  zinssatzProzent: number,
+  steuerjahr?: Steuerjahr,
+  zusammenveranlagung: boolean = false
+): {
+  empfohleneGewinnbeteiligungProzent: number;
+  partnerEinkommen: number;
+  restlicherGmbhGewinn: number;
+} {
+  if (gmbhGewinnVorStillem <= 0) {
+    return {
+      empfohleneGewinnbeteiligungProzent: 0,
+      partnerEinkommen: 0,
+      restlicherGmbhGewinn: 0,
+    };
+  }
+  const mindestZins = Math.max(0, einlage) * (Math.max(0, zinssatzProzent) / 100);
+  const grundfreibetrag = getGrundfreibetrag(steuerjahr, zusammenveranlagung);
+  const maxSteuerfreiAnteil = Math.max(0, grundfreibetrag - mindestZins);
+  const benoetigterAnteil = Math.min(gmbhGewinnVorStillem, maxSteuerfreiAnteil);
+  const prozent = Math.min(
+    100,
+    Math.max(0, (benoetigterAnteil / gmbhGewinnVorStillem) * 100)
+  );
+  const partnerEinkommen = mindestZins + (gmbhGewinnVorStillem * prozent) / 100;
+  const restlicherGmbhGewinn = Math.max(0, gmbhGewinnVorStillem - partnerEinkommen);
+  return {
+    empfohleneGewinnbeteiligungProzent: Number(prozent.toFixed(2)),
+    partnerEinkommen,
+    restlicherGmbhGewinn,
+  };
+}
+
 /**
  * Church tax (Kirchensteuer) on income tax (0 %, 8 %, or 9 %).
  */
@@ -342,3 +457,51 @@ export function berechneSimulierterGewinnSteuerPrivat(
   const soli = berechneSoliBetrieb(einkommensteuer, steuerjahr);
   return { einkommensteuer, soli };
 }
+
+/**
+ * Compares atypical silent partnership (§ 11 Abs. 1 Nr. 1 GewStG 24,500 € trade-tax allowance)
+ * against a standard shareholder loan interest payout.
+ */
+export function berechneAtypischStilleVsDarlehen(
+  gewinnanteil: number,
+  darlehenszinsSatz: number = 25,
+  gewerbesteuerSatz: number = 14,
+  persoenlicherSteuersatz: number = 30
+): {
+  atypischStilleSteuer: number;
+  darlehenSteuer: number;
+  vorteilAtypisch: number;
+  genutzterGewStFreibetrag: number;
+} {
+  const ertrag = Math.max(0, gewinnanteil);
+  const gewStFreibetrag = 24_500;
+  const genutzterGewStFreibetrag = Math.min(ertrag, gewStFreibetrag);
+  const gewStBasis = Math.max(0, ertrag - gewStFreibetrag);
+  const gewSt = gewStBasis * Math.max(0, gewerbesteuerSatz) / 100;
+  const estAtypisch = Math.max(0, ertrag - gewSt) * Math.max(0, persoenlicherSteuersatz) / 100;
+  const atypischStilleSteuer = gewSt + estAtypisch;
+
+  const darlehenSteuer = ertrag * (Math.max(0, darlehenszinsSatz) / 100) * (1 + SOLI);
+  return {
+    atypischStilleSteuer,
+    darlehenSteuer,
+    vorteilAtypisch: darlehenSteuer - atypischStilleSteuer,
+    genutzterGewStFreibetrag,
+  };
+}
+
+/**
+ * Computes additional personal tax-free capacity when shifting income/shares
+ * to family members (spouse/children) with unused Grundfreibetrag.
+ */
+export function berechneFamilienFreibetragKapazitaet(
+  steuerjahr?: Steuerjahr,
+  zusammenveranlagung?: boolean,
+  familienFreibetragPersonen: number = 0
+): number {
+  const basis = getGrundfreibetrag(steuerjahr, zusammenveranlagung);
+  const extraPersonen = Math.max(0, Math.floor(familienFreibetragPersonen));
+  const einzelGrundfreibetrag = getGrundfreibetrag(steuerjahr, false);
+  return basis + extraPersonen * einzelGrundfreibetrag;
+}
+

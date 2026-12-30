@@ -39,11 +39,44 @@ export function BetriebSection() {
   return (
     <div className="space-y-6 pb-24 md:pb-0">
       <EingabeWarnungen betrieb={betrieb} ende={ende} />
-      <div>
-        <h2 className="text-xl font-bold text-gray-900 mb-1">Betrieb</h2>
-        <p className="text-sm text-slate-600">
-          Operative Phase der GmbH mit ETF-Investment aus Einlage, Gesellschafterdarlehen und freien Überschüssen sowie separatem Cash-Puffer
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold text-gray-900 mb-1">Betrieb</h2>
+          <p className="text-sm text-slate-600">
+            Operative Phase der GmbH mit ETF-Investment aus Einlage, Gesellschafterdarlehen und freien Überschüssen sowie separatem Cash-Puffer
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() =>
+            setBetrieb({
+              geschaeftsfuehrergehalt: 0,
+              zielnettoGesellschafter: 0,
+              benefits: {
+                ...betrieb.benefits,
+                tankgutscheinAktiv: false,
+                essenszuschussAktiv: false,
+                strategieessenAktiv: false,
+                bavAktiv: false,
+                internetPauschaleAktiv: false,
+                vermoegenswirksameLeistungenAktiv: false,
+                dienstwagen: { ...betrieb.benefits.dienstwagen, aktiv: false },
+              },
+              firmenhandy: {
+                ...(betrieb.firmenhandy ?? {
+                  anschaffungskosten: 1000,
+                  restwertQuote: 0.1,
+                  ersatzzyklusJahre: 3,
+                  aktiv: false,
+                }),
+                aktiv: false,
+              },
+            })
+          }
+          className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 transition-colors"
+        >
+          Reine Thesaurierung (0 € Entnahme / 0 € Benefits)
+        </button>
       </div>
 
       <SteuerjahrLaufzeitSection betrieb={betrieb} setBetrieb={setBetrieb} />

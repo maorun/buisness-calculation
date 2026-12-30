@@ -18,16 +18,28 @@ function formatDeltaProzent(value: number | null): string {
 export function SzenarioVergleich() {
   const [name, setName] = useState("");
   const [baselineId, setBaselineId] = useState<string | undefined>(undefined);
+  const [kategorieFilter, setKategorieFilter] = useState<"alle" | "zero-tax" | "etf-pur" | "holding">("alle");
   const scenarios = useCalculatorStore((state) => state.scenarios ?? []);
   const saveScenario = useCalculatorStore((state) => state.saveScenario);
   const loadScenario = useCalculatorStore((state) => state.loadScenario);
   const deleteScenario = useCalculatorStore((state) => state.deleteScenario);
   const loadPresetScenarios = useCalculatorStore((state) => state.loadPresetScenarios);
+  const loadZeroTaxPresetScenarios = useCalculatorStore((state) => state.loadZeroTaxPresetScenarios);
 
   const vergleich = useMemo(
     () => vergleicheSzenarienMitBaseline(scenarios, baselineId),
     [scenarios, baselineId]
   );
+  const gefilterterVergleich = useMemo(() => {
+    if (kategorieFilter === "alle") return vergleich;
+    return vergleich.filter((s) => {
+      const text = `${s.id} ${s.name} ${s.beschreibung ?? ""}`.toLowerCase();
+      if (kategorieFilter === "zero-tax") return text.includes("0-€") || text.includes("null-steuer");
+      if (kategorieFilter === "etf-pur") return text.includes("etf-pur") || text.includes("minimal");
+      if (kategorieFilter === "holding") return text.includes("holding");
+      return true;
+    });
+  }, [vergleich, kategorieFilter]);
   const maximum = Math.max(1, ...vergleich.map((scenario) => scenario.kennzahlen.endvermoegen));
 
   const handleSave = () => {
@@ -43,13 +55,43 @@ export function SzenarioVergleich() {
           <h2 className="text-lg font-bold text-slate-900">Baseline, konservativ, optimistisch</h2>
           <p className="mt-1 text-sm text-slate-600">Speichere Varianten und vergleiche Endvermögen, Steuerlast und Cashflow nachvollziehbar.</p>
         </div>
-        <button
-          type="button"
-          onClick={loadPresetScenarios}
-          className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
-        >
-          Presets laden (Konservativ / Realistisch / Optimistisch)
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button
+            type="button"
+            onClick={loadPresetScenarios}
+            className="rounded-lg border border-slate-300 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
+          >
+            Presets laden (Konservativ / Realistisch / Optimistisch)
+          </button>
+          <button
+            type="button"
+            onClick={loadZeroTaxPresetScenarios}
+            className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+          >
+            0-€-Steuer / ETF-Pur Presets laden
+          </button>
+        </div>
+      </div>
+      <div className="mb-3 flex flex-wrap gap-1.5">
+        {[
+          { id: "alle" as const, label: "Alle" },
+          { id: "zero-tax" as const, label: "0-€-Steuer" },
+          { id: "etf-pur" as const, label: "ETF-Pur" },
+          { id: "holding" as const, label: "Holding" },
+        ].map((chip) => (
+          <button
+            key={chip.id}
+            type="button"
+            onClick={() => setKategorieFilter(chip.id)}
+            className={`rounded-full px-3 py-1 text-xs font-medium ${
+              kategorieFilter === chip.id
+                ? "bg-slate-900 text-white"
+                : "border border-slate-300 bg-slate-50 text-slate-700 hover:bg-slate-100"
+            }`}
+          >
+            {chip.label}
+          </button>
+        ))}
       </div>
       <div className="mb-4 flex flex-wrap gap-2">
         <input
@@ -64,7 +106,7 @@ export function SzenarioVergleich() {
         </button>
       </div>
       <div className="grid gap-3 lg:grid-cols-3">
-        {vergleich.map((scenario) => (
+        {gefilterterVergleich.map((scenario) => (
           <article
             key={scenario.id}
             className={`rounded-xl border p-3 ${

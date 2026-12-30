@@ -69,3 +69,73 @@ export function erstelleFamilyFoundationUrl(
   url.searchParams.set("projectionYears", String(payload.projectionYears));
   return url.toString();
 }
+
+export interface ErbStGTransferKapazitaet {
+  freibetragGesamt: number;
+  steuerfreiUebertragbar: number;
+  restvermoegenUeberFreibetrag: number;
+  geschaetzteSchenkungsteuer: number;
+}
+
+/**
+ * Computes 10-year ErbStG gift-tax allowance capacity (§ 15/16 ErbStG:
+ * 400,000 € per child, 500,000 € per spouse) for tax-free share transfers.
+ */
+export function berechneErbStGTransferKapazitaet(
+  nettovermoegen: number,
+  anzahlKinder: number = 0,
+  ehepartnerAktiv: boolean = false
+): ErbStGTransferKapazitaet {
+  const vermoegen = Math.max(0, nettovermoegen);
+  const kinder = Math.max(0, Math.floor(anzahlKinder));
+  const freibetragGesamt = kinder * 400_000 + (ehepartnerAktiv ? 500_000 : 0);
+  const steuerfreiUebertragbar = Math.min(vermoegen, freibetragGesamt);
+  const restvermoegenUeberFreibetrag = Math.max(0, vermoegen - freibetragGesamt);
+  // Simplified Steuerklasse I rate (15 % average above allowance)
+  const geschaetzteSchenkungsteuer =
+    restvermoegenUeberFreibetrag > 0 ? restvermoegenUeberFreibetrag * 0.15 : 0;
+
+  return {
+    freibetragGesamt,
+    steuerfreiUebertragbar,
+    restvermoegenUeberFreibetrag,
+    geschaetzteSchenkungsteuer,
+  };
+}
+
+export interface ErbStGVerwaltungsvermoegenCheck {
+  finanzmittelQuoteProzent: number;
+  beunstigungMoeglich: boolean;
+  hinweis: string;
+}
+
+/**
+ * Checks whether an ETF/cash-heavy GmbH passes the § 13b Abs. 2 S. 2 ErbStG
+ * 90 % Verwaltungsvermögen threshold required for 85 % / 100 % business-asset relief.
+ */
+export function pruefeErbStGVerwaltungsvermoegen(
+  etfUndCashWert: number,
+  produktivesBetriebsvermoegen: number
+): ErbStGVerwaltungsvermoegenCheck {
+  const finanz = Math.max(0, etfUndCashWert);
+  const produktiv = Math.max(0, produktivesBetriebsvermoegen);
+  const gesamt = finanz + produktiv;
+  if (gesamt <= 0) {
+    return {
+      finanzmittelQuoteProzent: 0,
+      beunstigungMoeglich: true,
+      hinweis: "Kein relevantes Vermögen vorhanden.",
+    };
+  }
+  const finanzmittelQuoteProzent = (finanz / gesamt) * 100;
+  const beunstigungMoeglich = finanzmittelQuoteProzent < 90;
+  return {
+    finanzmittelQuoteProzent,
+    beunstigungMoeglich,
+    hinweis: beunstigungMoeglich
+      ? "Finanzmittelquote unter 90 %: § 13a/13b ErbStG Verschonung grundsätzlich prüfbar."
+      : "Achtung (§ 13b Abs. 2 S. 2 ErbStG): Finanzmittel/ETFs >= 90 % des Gesamtvermögens — keine Begünstigung als Betriebsvermögen.",
+  };
+}
+
+

@@ -210,9 +210,6 @@ export function berechneBereich1Jahr(input: Bereich1Input): Bereich1Output {
   if (gewinnNachSteuernEtfZuflussB1 > 0) {
     etfLots = fuegeEtfLotHinzu(etfLots, "zuzahlung", gewinnNachSteuernEtfZuflussB1);
   }
-  if (reinvestiertesDarlehen > 0) {
-    etfLots = fuegeEtfLotHinzu(etfLots, "zuzahlung", reinvestiertesDarlehen);
-  }
   firmenEtfVermoegen = sumEtfWert(etfLots);
 
   const konsumierbaresNettoBereich1VorGkv =

@@ -78,6 +78,15 @@ Die Simulation setzt für die Gewerbesteuer einen kommunalen Durchschnitt von 14
 
 ---
 
+## Steueroptimierung, 0-€-Steuer-Strategien & Minimaler Geldeinsatz
+
+- **Steuer-Optimierer, Multi-Hebel-Suche & Rezept-Wizard (`src/lib/calculations/optimierer.ts`, `SteuerOptimiererPanel.tsx`)**: Analysiert die aktuelle Konfiguration inkl. Multi-Hebel-0-€-Steuer-Roadmap, 200-%-Hebesatz-Arbitrage, Sensitivitäts-Hebeln, Kapital-vs.-Zeit-Kurve (5–30 Jahre), kritischem Schwellenkapital und berechnet den minimal notwendigen privaten Geldeinsatz (inkl. monatlichem Netto-Ziel und Eigenkapital-/Darlehens-Split) mit Ein-Klick-Übernahme, Druckansicht und JSON-Export.
+- **Direktaktien (§ 8b KStG), ETF-Stresstests & Verlustnutzung**: Unterstützung von Direktaktien in der GmbH nach § 8b Abs. 2 KStG (95 % steuerfrei, 0 € Vorabpauschale) inkl. § 8b Abs. 4 KStG Streubesitzdividenden-Prüfung, Tax-Loss-Harvesting, FIFO- vs. steueroptimalem Entnahmevergleich, § 10d EStG Verlustrücktrag/Mindestbesteuerung sowie deterministischen Crash- und Stagnations-Stresstests (`erstelleStressTestSzenarien`).
+- **Rechtsform, Kosten, Benefits & Freibeträge**: UG (haftungsbeschränkt) inkl. Musterprotokoll-Gründungskosten und § 5a GmbHG-Rücklage, IHK-Befreiung, § 267a HGB Mikro-GmbH-Gebührenskalierung, `Minimal-Kosten-Audit`, § 6a EStG Pensionszusage, gestapelte steuerfreie Benefits (§ 3 Nr. 33, 34, 39 EStG) mit Effizienzranking, Familien-Freibetrags-Shifting, Zusammenveranlagung und NV-Bescheinigung.
+- **Auszahlungs-, Liquidations-, Holding- & Transfer-Strategien**: Steuerfreie Rückzahlung über das steuerliche Einlagekonto (§ 27 KStG), Entnahme-Leiter im Grundfreibetrag, automatische § 32d EStG Günstigerprüfung, freiwillige GKV-Berechnung auf Dividenden, Sabbatical-0-€-Entnahme, mehrjähriger § 17 EStG Vor-Liquidations-Solver, Holding-Darlehens-Recycling-Kaskade, § 13a/13b ErbStG Verwaltungsvermögen-Check sowie § 34a / § 23 EStG Benchmarks.
+
+---
+
 ## Datenspeicherung, Migration & Bedienung
 
 - **Lokale Speicherung (`localStorage`)**: Alle Eingaben und gespeicherten Szenarien verbleiben ausschließlich im Browser unter dem Storage-Key `gmbh-kalkulator` (aktuelles Schema: `version: 8` in `src/store/calculatorStore.ts`). Es gibt keine Benutzerkonten, keine Cloud-Speicherung und kein Tracking.

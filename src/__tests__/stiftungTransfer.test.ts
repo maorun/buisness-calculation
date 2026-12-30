@@ -109,4 +109,23 @@ describe("stiftungTransfer", () => {
     expect(parsed.searchParams.get("saverAllowance")).toBe("1000");
     expect(parsed.searchParams.get("projectionYears")).toBe("15");
   });
+
+  it("computes 0 € gift tax for transfers within ErbStG family allowances", () => {
+    const { berechneErbStGTransferKapazitaet } = require("@/lib/calculations/stiftungTransfer");
+    const res = berechneErbStGTransferKapazitaet(700000, 1, true);
+    expect(res.freibetragGesamt).toBe(900000);
+    expect(res.steuerfreiUebertragbar).toBe(700000);
+    expect(res.geschaetzteSchenkungsteuer).toBe(0);
+  });
+
+  it("flags ETF-only GmbHs with >= 90 % financial assets under § 13b ErbStG", () => {
+    const { pruefeErbStGVerwaltungsvermoegen } = require("@/lib/calculations/stiftungTransfer");
+    const etfOnly = pruefeErbStGVerwaltungsvermoegen(500000, 0);
+    expect(etfOnly.finanzmittelQuoteProzent).toBe(100);
+    expect(etfOnly.beunstigungMoeglich).toBe(false);
+
+    const operating = pruefeErbStGVerwaltungsvermoegen(100000, 400000);
+    expect(operating.finanzmittelQuoteProzent).toBe(20);
+    expect(operating.beunstigungMoeglich).toBe(true);
+  });
 });

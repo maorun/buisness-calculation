@@ -61,6 +61,10 @@ export function KapitalEtfSection({
           </select>
           <p className="mt-1 text-xs text-slate-600">
             Bestimmt die Teilfreistellung auf Vorabpauschale und realisierte ETF-Gewinne in GmbH und Privatvergleich.
+            {" "}
+            <span title="§ 8b Abs. 2 KStG: Veräußerungsgewinne aus Direktaktien sind in der GmbH zu 95 % steuerfrei (ca. 1,5 % Steuer, 0 € Vorabpauschale).">
+              Info (§ 8b KStG): Direktaktien nutzen 95 % Befreiung ohne Vorabpauschale.
+            </span>
           </p>
         </div>
         <InputField
@@ -214,6 +218,66 @@ export function KapitalEtfSection({
           suffix="Jahr"
           hint="In welchem Betriebsjahr der IAB gelten soll. 0 = deaktiviert."
         />
+        <InputField
+          label="ETF-Ausschüttungsrendite (% p.a.)"
+          value={betrieb.etfAusschuettungsrendite ?? 0}
+          onChange={(v) => setBetrieb({ etfAusschuettungsrendite: Math.max(0, parseFloat(v) || 0) })}
+          suffix="% p.a."
+          hint="Optionale laufende Ausschüttung (z. B. 2 %); wird auf Vorabpauschale und Kosten angerechnet."
+        />
+      </div>
+
+      <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-lg border border-emerald-200 bg-emerald-50/50 p-3">
+        <label className="flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={betrieb.zusammenveranlagung ?? false}
+            onChange={(e) => setBetrieb({ zusammenveranlagung: e.target.checked })}
+            className="h-4 w-4 rounded border-gray-300 text-emerald-600"
+          />
+          Zusammenveranlagung / Ehegattensplitting (2× Freibeträge)
+        </label>
+        <label className="flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={betrieb.nvBescheinigungAktiv ?? false}
+            onChange={(e) => setBetrieb({ nvBescheinigungAktiv: e.target.checked })}
+            className="h-4 w-4 rounded border-gray-300 text-emerald-600"
+          />
+          NV-Bescheinigung im Privatvergleich (0 € Steuer bis Grundfreibetrag)
+        </label>
+        <label className="flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={betrieb.ihkBefreiungAktiv ?? false}
+            onChange={(e) => setBetrieb({ ihkBefreiungAktiv: e.target.checked })}
+            className="h-4 w-4 rounded border-gray-300 text-emerald-600"
+          />
+          IHK-Kleinbetriebs-Befreiung (§ 3 Abs. 3 IHKG, Ertrag ≤ 5.200 €)
+        </label>
+        <label className="flex items-center gap-2 text-xs font-medium text-slate-800 cursor-pointer">
+          <input
+            type="checkbox"
+            checked={betrieb.erweiterteGewStKuerzung ?? false}
+            onChange={(e) => setBetrieb({ erweiterteGewStKuerzung: e.target.checked })}
+            className="h-4 w-4 rounded border-gray-300 text-emerald-600"
+          />
+          <span title="§ 9 Nr. 1 S. 2 GewStG: Bei reiner Verwaltung eigenen Grundbesitzes entfällt die Gewerbesteuer (0 % GewSt).">
+            Erweiterte GewSt-Kürzung (§ 9 Nr. 1 S. 2 GewStG: 0 % GewSt)
+          </span>
+        </label>
+        <div className="sm:col-span-2 flex flex-wrap items-center gap-2 pt-1">
+          <button
+            type="button"
+            onClick={() => setBetrieb({ gewerbesteuerSatz: 7 })}
+            className="rounded-md border border-emerald-300 bg-white px-2.5 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100"
+          >
+            200 % Hebesatz (7,0 % GewSt) setzen
+          </button>
+          <span className="text-[11px] text-slate-600">
+            Aktuell: {(betrieb.gewerbesteuerSatz ?? 14).toLocaleString("de-DE")} % GewSt
+          </span>
+        </div>
       </div>
 
       {/* Inflation Notice & Realwert Toggle */}

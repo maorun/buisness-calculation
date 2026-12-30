@@ -1757,6 +1757,87 @@ describe("Dienstwagen calculations and checks", () => {
       );
       expect(privatAnleihen.gesamtwertMitKonsum).toBeLessThan(privatAktien.gesamtwertMitKonsum);
     });
+
+    it("applies 95 % exemption and 0 € Vorabpauschale for Direktaktien (§ 8b KStG) in GmbH", () => {
+      const direkt = berechneBetriebsErgebnisse({ ...base, etfFondsTyp: "direktaktien" })[0];
+      expect(direkt.details.vorabpauschale).toBe(0);
+      expect(direkt.details.vorabpauschalesteuer).toBe(0);
+    });
+  });
+
+  describe("Zero-Tax, Minimal-Kosten & Verlustverrechnung", () => {
+    it("pairs loss and gain ETF lots via Tax-Loss-Harvesting and compares FIFO vs Steueroptimal", () => {
+      const { berechneEtfTaxLossHarvesting, vergleicheFifoVsSteueroptimal } = require("@/lib/calculations/etf");
+      const lots = [
+        { typ: "startkapital", wert: 20000, einstandswert: 10000 },
+        { typ: "zuzahlung", wert: 10000, einstandswert: 15000 },
+      ];
+      const tlh = berechneEtfTaxLossHarvesting(lots, 15000);
+      expect(tlh.nettoGewinn).toBeLessThan(5000);
+
+      const cmp = vergleicheFifoVsSteueroptimal(lots, 10000);
+      expect(cmp.steueroptimalSteuer).toBeLessThanOrEqual(cmp.fifoSteuer);
+      expect(cmp.ersparnis).toBeGreaterThanOrEqual(0);
+    });
+
+    it("handles IHK exemption, erweiterte GewSt-Kürzung, GewSt § 8 Nr. 1 add-back, and UG reserve", () => {
+      const {
+        berechneGewStHinzurechnungFinanzierung,
+        berechneKoerperschaftsteuerNullungsGrenze,
+        berechneStillerGesellschafterNullungsAnteile,
+      } = require("@/lib/calculations/steuer");
+      const { berechneBenefitNettoEffekt } = require("@/lib/calculations/benefits");
+      const { berechneParagraph6bVeraeusserungsSteuer } = require("@/lib/calculations/investition");
+
+      expect(berechneGewStHinzurechnungFinanzierung(150000)).toBe(0);
+      expect(berechneGewStHinzurechnungFinanzierung(240000)).toBe(10000);
+      expect(berechneKoerperschaftsteuerNullungsGrenze(2000, 1000, 5000)).toBe(8000);
+
+      const stiller = berechneStillerGesellschafterNullungsAnteile(10000, 0, 0, 2026, false);
+      expect(stiller.empfohleneGewinnbeteiligungProzent).toBe(100);
+      expect(stiller.restlicherGmbhGewinn).toBe(0);
+
+      expect(berechneBenefitNettoEffekt(1000, 1000).istVorteilhaft).toBe(true);
+      expect(berechneParagraph6bVeraeusserungsSteuer(50000, 0.29825, true)).toBe(0);
+
+      const ergebnisse = berechneBetriebsErgebnisse({
+        startkapital: 1000,
+        jaehrlicherCashZuschuss: 0,
+        simulierterGewinn: 4000,
+        geschaeftsfuehrergehalt: 0,
+        etfRendite: 0,
+        laufzeitJahre: 1,
+        rechtsform: "ug",
+        ihkBefreiungAktiv: true,
+        erweiterteGewStKuerzung: true,
+        kosten: [{ id: "ihk", bezeichnung: "IHK-Beitrag", betrag: 250, periode: "jaehrlich" }],
+        benefits: { tankgutschein: 0, strategieessen: 0, essenszuschussProTag: 0, essenszuschussTageProJahr: 0 },
+        firmenhandy: { ...DEFAULT_FIRMENHANDY_CONFIG, aktiv: false },
+        darlehen: { betrag: 0, zinssatz: 0, monatlicherZuschuss: 0, endfaellig: false },
+      });
+      expect(ergebnisse[0].details.jaehrlicheKosten).toBe(0);
+      expect(ergebnisse[0].details.gmbhSteuerGewSt).toBe(0);
+      expect(ergebnisse[0].details.ugRuecklage).toBeGreaterThan(0);
+    });
+
+    it("applies NV-Bescheinigung and Basiszins = 0 % / negative market stress tests", () => {
+      const privatNv = berechnePrivatVergleichErgebnis({
+        startkapital: 50000,
+        jaehrlicherCashZuschuss: 0,
+        sparerpauschbetrag: 1000,
+        nvBescheinigungAktiv: true,
+        etfRendite: 5,
+        laufzeitJahre: 2,
+        kosten: [],
+        benefits: { tankgutschein: 0, strategieessen: 0, essenszuschussProTag: 0, essenszuschussTageProJahr: 0 },
+        firmenhandy: { ...DEFAULT_FIRMENHANDY_CONFIG, aktiv: false },
+        darlehen: { betrag: 0, zinssatz: 0, monatlicherZuschuss: 0, endfaellig: false },
+      });
+      expect(privatNv.kumulierteVorabpauschalesteuer).toBe(0);
+
+      expect(berechneVorabpauschale(100000, 105000, 0)).toBe(0);
+      expect(berechneVorabpauschale(100000, 90000, 0.032)).toBe(0);
+    });
   });
 });
 

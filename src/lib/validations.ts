@@ -53,6 +53,20 @@ export function ermittleEingabeWarnungen(
   if (Number(ende.zielnettoBereich1) > 250000 || Number(ende.zielnettoBereich2) > 250000) {
     warnungen.push("Das Zielnetto über 250.000 € pro Jahr ist ungewöhnlich hoch. Bitte prüfen Sie den eingegebenen Wert.");
   }
+  if (
+    ende.ausschuettungVerfahren === "abgeltung" &&
+    (ende.persoenlicherSteuersatz ?? 42) < 25 &&
+    Number(ende.gewinnausschuettung) > 0
+  ) {
+    warnungen.push(
+      "Steuer-Leck: Bei einem persönlichen Steuersatz unter 25 % ist das Teileinkünfteverfahren (§ 3 Nr. 40 EStG) in der Regel günstiger als die pauschale Abgeltungsteuer."
+    );
+  }
+  if (betrieb.sparerpauschbetrag === 0) {
+    warnungen.push(
+      "Steuer-Leck: Der Sparerpauschbetrag steht auf 0 €. Prüfen Sie, ob der Freibetrag (§ 20 Abs. 9 EStG: 1.000 € bzw. 2.000 €) genutzt werden kann."
+    );
+  }
 
   return warnungen;
 }
@@ -304,3 +318,41 @@ export function validiereImportPayload(input: unknown): ValidationResult<ImportP
 
   return { ok: true, data: input as ImportPayload };
 }
+
+export function pruefeSteuerRisikoHinweise(state: CalculatorState): string[] {
+  const hinweise: string[] = [];
+
+  if (state.betrieb.darlehen.zinssatz > 8) {
+    hinweise.push(
+      "Achtung (§ 8 Abs. 3 KStG vGA-Risiko): Ein Darlehenszinssatz über 8 % kann als verdeckte Gewinnausschüttung gewertet werden."
+    );
+  }
+
+  if (
+    state.betrieb.etfFondsTyp === "direktaktien" &&
+    (state.betrieb.direktaktienDividendenAnteil ?? 0) > 0 &&
+    (state.betrieb.direktaktienBeteiligungProzent ?? 0.01) < 10
+  ) {
+    hinweise.push(
+      "Hinweis (§ 8b Abs. 4 KStG): Streubesitzdividenden (< 10 % Beteiligung) sind in der GmbH voll steuerpflichtig; für 0-€-Steuer-Strategien sind thesaurierende/dividendenarme Wachstumstitel vorteilhafter."
+    );
+  }
+
+  const gesamtKosten = state.betrieb.kosten.reduce(
+    (s, k) => s + (k.periode === "monatlich" ? k.betrag * 12 : k.betrag),
+    0
+  );
+  if (
+    (state.betrieb.simulierterGewinn ?? 0) === 0 &&
+    state.betrieb.startkapital === 0 &&
+    state.betrieb.darlehen.betrag === 0 &&
+    gesamtKosten > 0
+  ) {
+    hinweise.push(
+      "Hinweis (Liebhaberei / § 42 AO): Dauerhafte Verluste ohne Ertragsbasis können steuerlich als Liebhaberei eingestuft werden."
+    );
+  }
+
+  return hinweise;
+}
+

@@ -229,6 +229,31 @@ export function KostenListe({ kosten, onAdd, onUpdate, onRemove, showPeriode = f
               + {preset.label}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={() => {
+              kosten.forEach((k) => onUpdate(k.id, { betrag: 0 }));
+            }}
+            className="rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-100 transition-colors"
+          >
+            Minimal-Kosten (0 €)
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              kosten.forEach((k) => {
+                const lower = k.bezeichnung.toLowerCase();
+                if (lower.includes("steuerberater") || lower.includes("jahresabschluss")) {
+                  onUpdate(k.id, { betrag: k.periode === "monatlich" ? 50 : 600 });
+                } else {
+                  onUpdate(k.id, { betrag: 0 });
+                }
+              });
+            }}
+            className="rounded-lg border border-emerald-300 bg-white px-2.5 py-1 text-xs font-medium text-emerald-800 hover:bg-emerald-50 transition-colors"
+          >
+            Minimal-Kosten-Audit
+          </button>
         </div>
       )}
     </div>

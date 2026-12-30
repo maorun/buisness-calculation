@@ -65,3 +65,11 @@ describe("berechneKostenNachKategorie", () => {
     expect(berechneKostenNachKategorie([])).toEqual({});
   });
 });
+
+describe("erstelleUgMusterprotokollKosten", () => {
+  it("keeps initial UG formation cash outlay below 1,000 €", () => {
+    const { erstelleUgMusterprotokollKosten } = require("@/lib/calculations/gruendung");
+    const ugKosten = erstelleUgMusterprotokollKosten(300);
+    expect(berechneGesamtkosten(ugKosten)).toBeLessThan(1000);
+  });
+});

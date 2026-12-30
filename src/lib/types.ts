@@ -10,6 +10,8 @@ export interface KostenPosition {
 
 export interface GruendungState {
   kosten: KostenPosition[];
+  /** Legal form: standard GmbH or low-cost UG (haftungsbeschränkt) with § 5a GmbHG reserve. */
+  rechtsform?: "gmbh" | "ug";
 }
 
 export interface DarlehenConfig {
@@ -63,6 +65,15 @@ export interface BenefitConfig {
   essenszuschussTageProJahr: number; // subsidized meal days per year
   /** Whether the meal-subsidy benefit is active. Defaults to true. */
   essenszuschussAktiv?: boolean;
+  /** Employer health-promotion allowance (§ 3 Nr. 34 EStG), annual amount in € (tax-free up to 600 €/year). */
+  gesundheitsfoerderungJaehrlich?: number;
+  gesundheitsfoerderungAktiv?: boolean;
+  /** Employer childcare subsidy (§ 3 Nr. 33 EStG), monthly amount in € (tax-free). */
+  kinderbetreuungMonatlich?: number;
+  kinderbetreuungAktiv?: boolean;
+  /** Tax-free employee share allowance (§ 3 Nr. 39 EStG), annual amount in € (tax-free up to 2,000 €/year). */
+  mitarbeiterbeteiligungJaehrlich?: number;
+  mitarbeiterbeteiligungAktiv?: boolean;
   /** Configuration for company car (Dienstwagen). */
   dienstwagen?: DienstwagenConfig;
 }
@@ -130,6 +141,10 @@ export interface InvestitionsPosition {
   zinssatz?: number;
   /** Annual principal repayment on the investment loan (€). */
   tilgungsrateJaehrlich?: number;
+  /** Whether qualifying real-estate income uses § 9 Nr. 1 Satz 2 GewStG (0 % GewSt). */
+  erweiterteGewStKuerzung?: boolean;
+  /** Whether capital gains on disposal are rolled over tax-free under § 6b EStG. */
+  paragraph6bRuecklage?: boolean;
 }
 
 export interface InvestitionsErgebnis {
@@ -153,11 +168,13 @@ export interface InvestitionsErgebnis {
 import { Steuerjahr } from "./parameters";
 import type { EtfLot } from "./calculations/etf";
 
-export type EtfFondsTyp = "aktien" | "misch" | "immobilien" | "anleihen";
+export type EtfFondsTyp = "aktien" | "misch" | "immobilien" | "anleihen" | "direktaktien";
 
 export interface BetriebState {
   steuerjahr?: Steuerjahr;
   anzahlKinder?: number;
+  /** Joint tax filing (Zusammenveranlagung / Ehegattensplitting) doubling Grundfreibetrag & Sparerpauschbetrag. */
+  zusammenveranlagung?: boolean;
   startkapital: number;
   /** Annual cash inflow that stays liquid and is not invested into ETFs. */
   jaehrlicherCashZuschuss: number;
@@ -165,6 +182,8 @@ export interface BetriebState {
   kapitalertragsteuerSatz?: number;
   /** Annual tax-free allowance for private capital gains (Sparerpauschbetrag § 20 Abs. 9 EStG). Default: 1000 €. */
   sparerpauschbetrag?: number;
+  /** Whether private comparison applies NV-Bescheinigung (Grundfreibetrag + Sparerpauschbetrag). */
+  nvBescheinigungAktiv?: boolean;
   /** Körperschaftsteuer rate for the GmbH (in %, e.g. 15). Default: 15. */
   koerperschaftsteuerSatz?: number;
   /** Solidaritätszuschlag rate applied on top of Körperschaftsteuer (in %, e.g. 5.5). Default: 5.5. */
@@ -185,12 +204,20 @@ export interface BetriebState {
   geschaeftsfuehrergehalt?: number;
   darlehen: DarlehenConfig;
   etfRendite: number; // in percent, e.g. 7 means 7% p.a.
-  /** ETF fund type for § 20 InvStG Teilfreistellung (default: 'aktien'). */
+  /** Optional annual cash distribution yield (% p.a.) for distributing ETFs. */
+  etfAusschuettungsrendite?: number;
+  /** ETF fund type for § 20 InvStG Teilfreistellung / § 8b KStG (default: 'aktien'). */
   etfFondsTyp?: EtfFondsTyp;
   /** Optional annual inflation rate (in %, e.g. 2 means 2% p.a.). Default: 2. */
   inflationsrate?: number;
   /** Whether to display real values (purchasing power / Kaufkraft) discounted for inflation. Default: false. */
   realwerteAnzeigen?: boolean;
+  /** Exempt IHK-Beitrag in years with taxable profit <= 5,200 € (§ 3 Abs. 3 IHKG). */
+  ihkBefreiungAktiv?: boolean;
+  /** Apply § 9 Nr. 1 Satz 2 GewStG (0 % GewSt on qualifying real-estate income). */
+  erweiterteGewStKuerzung?: boolean;
+  /** Legal form for § 5a GmbHG UG reserve retention. */
+  rechtsform?: "gmbh" | "ug";
   laufzeitJahre: number;
   kosten: KostenPosition[];
   benefits: BenefitConfig;
@@ -200,6 +227,20 @@ export interface BetriebState {
   stillerGesellschafter?: StillerGesellschafterConfig;
   /** Holding-structure configuration for 95 %-tax-free dividend / exit treatment. */
   holding?: HoldingConfig;
+  /** Number of additional family allowance recipients (spouse/children) for Grundfreibetrag / Minijob shifting. */
+  familienFreibetragPersonen?: number;
+  /** Annual § 6a EStG corporate pension reserve accrual (Pensionszusage) reducing corporate taxable income. */
+  pensionszusageJaehrlich?: number;
+  /** Enable § 10d EStG loss carryback (up to 1M EUR) and 1M + 70 % minimum taxation cap. */
+  verlustruecktragAktiv?: boolean;
+  /** Share of direct equity returns paid as dividends (0..100 %), subject to § 8b Abs. 4 KStG if < 10 % stake. */
+  direktaktienDividendenAnteil?: number;
+  /** Direct equity stake percentage (default < 10 % Streubesitz). */
+  direktaktienBeteiligungProzent?: number;
+  /** Scale accounting and filing fees dynamically under § 267a HGB micro-GmbH thresholds. */
+  kleinstGmbhGebuehrenAktiv?: boolean;
+  /** Optional deterministic per-year ETF return sequence (%) for crash/stagnation stress tests. */
+  renditeSequenz?: number[];
   /** List of additional investments in the GmbH. */
   investitionen?: InvestitionsPosition[];
 }
@@ -224,6 +265,8 @@ export interface EndeState {
   simulierterGewinn?: number;
   /** Personal marginal tax rate of shareholder for dividend taxation (in %, e.g. 42). Default: 42. */
   persoenlicherSteuersatz?: number;
+  /** Joint tax filing (Zusammenveranlagung) doubling Grundfreibetrag & Soli-Freigrenze. */
+  zusammenveranlagung?: boolean;
   /** Per-benefit active overrides for the Ende phase (independent from Betrieb toggles). */
   benefitAktiv?: EndeBenefitAktivConfig;
   /** One-time equity increase invested into ETF at the start of the Ende phase. */
@@ -256,10 +299,18 @@ export interface EndeState {
   kirchensteuerSatz?: 0 | 8 | 9;
   /** Tax method for profit distributions: 'auto' (best-of), 'abgeltung', or 'teileinkuenfte' (§ 3 Nr. 40 EStG). */
   ausschuettungVerfahren?: 'auto' | 'abgeltung' | 'teileinkuenfte';
+  /** Automatically sequence principal repayment, Grundfreibetrag salary, and Teileinkünfte dividends for 0 € personal tax. */
+  entnahmeLeiterAktiv?: boolean;
+  /** Use tax-free Einlagenrückgewähr (§ 27 KStG) from steuerliches Einlagekonto before taxable dividends. */
+  einlagekontoNutzungAktiv?: boolean;
   /** Whether to model a final GmbH liquidation year (§ 17 EStG / Teileinkünfteverfahren). */
   liquidationAktiv?: boolean;
   /** Paid-in share capital (Anschaffungskosten § 17 Abs. 2 EStG) returned tax-free on liquidation. Default: 25,000 €. */
   liquidationStammkapital?: number;
+  /** Model voluntary GKV/PV contributions on zero-salary dividend payouts. */
+  freiwilligeGkvAktiv?: boolean;
+  /** Automatically pick the lower-tax regime (Abgeltungsteuer vs. TEV) per withdrawal year (§ 32d Abs. 2 Nr. 3 EStG). */
+  guenstigerpruefungAktiv?: boolean;
 }
 
 export interface CalculatorState {
