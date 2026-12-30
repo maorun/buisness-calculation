@@ -1730,16 +1730,50 @@ describe("Dienstwagen calculations and checks", () => {
     };
 
     it("taxes 100% of Vorabpauschale and realized gains for bond ETFs (0% Teilfreistellung) in GmbH", () => {
-      const aktienErgebnis = berechneBetriebsErgebnisse({ ...base, etfFondsTyp: "aktien" })[0];
-      const anleihenErgebnis = berechneBetriebsErgebnisse({ ...base, etfFondsTyp: "anleihen" })[0];
+      const aktienErgebnis = berechneBetriebsErgebnisse({
+        ...base,
+        geschaeftsfuehrergehalt: 0,
+        etfRendite: 50,
+        simulierterGewinn: 6480,
+        kosten: [{ id: "k1", bezeichnung: "Kosten", betrag: 6500, kategorie: "Sonstiges", periode: "jaehrlich" }],
+        etfFondsTyp: "aktien",
+      })[0];
+      const anleihenErgebnis = berechneBetriebsErgebnisse({
+        ...base,
+        geschaeftsfuehrergehalt: 0,
+        etfRendite: 50,
+        simulierterGewinn: 6480,
+        kosten: [{ id: "k1", bezeichnung: "Kosten", betrag: 6500, kategorie: "Sonstiges", periode: "jaehrlich" }],
+        etfFondsTyp: "anleihen",
+      })[0];
 
       // 80% TFS leaves 20% taxable; 0% TFS leaves 100% taxable (5x Vorabpauschale tax)
       expect(anleihenErgebnis.details.vorabpauschalesteuer).toBeGreaterThan(
         aktienErgebnis.details.vorabpauschalesteuer * 4
       );
-      expect(anleihenErgebnis.details.etfVerkaufssteuer).toBeGreaterThan(
-        aktienErgebnis.details.etfVerkaufssteuer * 4
+      expect(anleihenErgebnis.details.gmbhSteuer).toBeGreaterThan(
+        aktienErgebnis.details.gmbhSteuer
       );
+    });
+
+    it("nets realized ETF sale gains against Essenszuschuss so no phantom etfVerkaufssteuer arises at a loss", () => {
+      const res = berechneBetriebsErgebnisse({
+        ...base,
+        geschaeftsfuehrergehalt: 0,
+        simulierterGewinn: 0,
+        kosten: [],
+        benefits: {
+          ...base.benefits,
+          essenszuschussAktiv: true,
+          essenszuschussProTag: 7.8,
+          essenszuschussTageProJahr: 200,
+        },
+      })[0];
+
+      expect(res.details.etfVerkauf).toBeGreaterThan(0);
+      expect(res.details.etfGewinn).toBeGreaterThan(0);
+      expect(res.details.etfVerkaufssteuer).toBe(0);
+      expect(res.details.gmbhSteuer).toBe(0);
     });
 
     it("taxes 100% of Vorabpauschale and realized gains for bond ETFs (0% Teilfreistellung) in private path", () => {
