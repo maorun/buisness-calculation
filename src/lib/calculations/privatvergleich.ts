@@ -3,6 +3,8 @@ import {
   DEFAULT_KAPITALERTRAGSTEUER_SATZ,
   DEFAULT_SPARERPAUSCHBETRAG,
   getEtfTeilfreistellung,
+  getGrundfreibetrag,
+  getSparerpauschbetrag,
   berechneSimulierterGewinnSteuerPrivat,
   berechneStillerGesellschafterSteuer,
   berechneStillenGesellschafterKosten,
@@ -193,7 +195,18 @@ function simulierePrivatVergleich(
     kumulierteEntnahmen += entnahmenVorSteuern;
 
     const { privat: privatTeilfreistellung } = getEtfTeilfreistellung(state.etfFondsTyp);
-    const jahresSparerpauschbetrag = Math.max(0, state.sparerpauschbetrag ?? DEFAULT_SPARERPAUSCHBETRAG);
+    const basisSparerpauschbetrag = getSparerpauschbetrag(
+      state.sparerpauschbetrag ?? DEFAULT_SPARERPAUSCHBETRAG,
+      state.zusammenveranlagung
+    );
+    const nvFreibetrag = state.nvBescheinigungAktiv
+      ? Math.max(
+          0,
+          getGrundfreibetrag(state.steuerjahr, state.zusammenveranlagung) -
+            Math.max(0, gehaltsEntnahme + zinsEntnahme)
+        )
+      : 0;
+    const jahresSparerpauschbetrag = basisSparerpauschbetrag + nvFreibetrag;
     const sortierteLotIndizes = sortiereEtfLotIndizesNachSteueroptimierung(etfLotsNachWachstum);
     let etfVerkauf = Math.min(etfWertNachWachstum, Math.max(0, entnahmenVorSteuern));
     for (let i = 0; i < MAX_SALE_CONVERGENCE_ITERATIONS; i++) {
@@ -334,5 +347,48 @@ export function berechnePrivatVergleichZeitreihe(
 }
 
 /**
- * Calculate yearly Betrieb results for each year of the operating phase.
+ * Compares § 34a EStG retained-earnings taxation (28.25 % + Soli) for a sole proprietorship
+ * against a GmbH (~29.8 % KSt + GewSt + Soli).
  */
+export function berechneParagraph34aVergleich(
+  gewinn: number,
+  gmbhSteuersatz: number = 0.29825
+): {
+  paragraph34aSteuer: number;
+  gmbhSteuer: number;
+  vorteilGmbH: number;
+} {
+  const cleanGewinn = Math.max(0, gewinn);
+  const paragraph34aSteuer = cleanGewinn * 0.2825 * 1.055;
+  const gmbhSteuer = cleanGewinn * Math.max(0, gmbhSteuersatz);
+  return {
+    paragraph34aSteuer,
+    gmbhSteuer,
+    vorteilGmbH: paragraph34aSteuer - gmbhSteuer,
+  };
+}
+
+/**
+ * Benchmarks private 1-year tax-free § 23 EStG assets (e.g. physical gold ETCs)
+ * against a corporate ETF depot.
+ */
+export function berechneParagraph23PrivatBenchmark(
+  startkapital: number,
+  renditeProzent: number,
+  laufzeitJahre: number
+): {
+  endwertPrivatSteuerfrei: number;
+  gewinnSteuerfrei: number;
+  steuer: number;
+} {
+  const kapital = Math.max(0, startkapital);
+  const r = renditeProzent / 100;
+  const jahre = Math.max(0, Math.floor(laufzeitJahre));
+  const endwertPrivatSteuerfrei = kapital * Math.pow(1 + r, jahre);
+  return {
+    endwertPrivatSteuerfrei,
+    gewinnSteuerfrei: endwertPrivatSteuerfrei - kapital,
+    steuer: 0,
+  };
+}
+

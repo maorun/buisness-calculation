@@ -173,5 +173,26 @@ describe("BetriebSection", () => {
     fireEvent.change(input!, { target: { value: "400" } });
     expect(useCalculatorStore.getState().betrieb.gewerbesteuerSatz).toBe(14);
   });
+
+  it("resets operating costs to 0 € when clicking Minimal-Kosten (0 €)", () => {
+    useCalculatorStore.getState().addBetriebskosten({
+      bezeichnung: "Testkosten",
+      betrag: 1200,
+      kategorie: "Sonstiges",
+      periode: "jaehrlich",
+    });
+    render(<BetriebSection />);
+    fireEvent.click(screen.getByRole("button", { name: "Minimal-Kosten (0 €)" }));
+    expect(useCalculatorStore.getState().betrieb.kosten.every((k) => k.betrag === 0)).toBe(true);
+  });
+
+  it("sets salary, target net, and benefits to 0 when clicking Reine Thesaurierung", () => {
+    render(<BetriebSection />);
+    fireEvent.click(screen.getByRole("button", { name: /Reine Thesaurierung/i }));
+    const b = useCalculatorStore.getState().betrieb;
+    expect(b.geschaeftsfuehrergehalt).toBe(0);
+    expect(b.zielnettoGesellschafter).toBe(0);
+    expect(b.benefits.tankgutscheinAktiv).toBe(false);
+  });
 });
 

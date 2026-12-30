@@ -27,7 +27,12 @@ import {
   sumEtfWert,
   wachseEtfLots,
 } from "../betrieb";
-import { berechneKirchensteuer } from "../steuer";
+import {
+  berechneEinkommensteuerMitSplitting,
+  berechneKirchensteuer,
+  berechneSoliMitSplitting,
+  getGrundfreibetrag,
+} from "../steuer";
 import {
   DEFAULT_ZIELNETTO_BEREICH2,
   REINVESTIERTES_DARLEHEN_ZINSSATZ,
@@ -36,6 +41,7 @@ import { fortschreibeEndeInvestitionen, loeseEtfVerkaufMitSteuern } from "./etfL
 import {
   berechneDarlehensAuszahlung,
   berechneFlexibleTilgung,
+  berechneFreiwilligeGkvAufAusschuettung,
   berechneMaxBezahlbaresBruttoGehalt,
   berechneNettoAusschuettung,
 } from "./steuern";
@@ -64,6 +70,7 @@ export interface Bereich2Input {
   endePhaseJahr: number;
   kumulierterKonsumwert: number;
   privatvermoegen: number;
+  initialEinlagekonto?: number;
   investitionsKapitalWerte: number[];
   investitionsKumulierterGewinnVerlust: number;
   investitionsKreditRestschuldWerte: number[];
@@ -98,6 +105,7 @@ export function berechneBereich2Jahre(input: Bereich2Input): JahresErgebnis[] {
   let endePhaseJahr = input.endePhaseJahr;
   let kumulierterKonsumwert = input.kumulierterKonsumwert;
   let privatvermoegen = input.privatvermoegen;
+  let einlagekonto = Math.max(0, input.initialEinlagekonto ?? 0);
   let investitionsKapitalWerte = input.investitionsKapitalWerte;
   let investitionsKumulierterGewinnVerlust = input.investitionsKumulierterGewinnVerlust;
   let investitionsKreditRestschuldWerte = input.investitionsKreditRestschuldWerte;
@@ -143,7 +151,6 @@ export function berechneBereich2Jahre(input: Bereich2Input): JahresErgebnis[] {
     investitionsKumulierterNettoCashflow += inv.nettoCashflowProJahr;
 
     const angefordertesBruttoGehalt = Math.max(0, state.geschaeftsfuehrergehalt);
-    let bruttoGehalt = angefordertesBruttoGehalt;
     const betriebskostenPosten = berechneBetriebskostenPosten(kosten, benefits, handyNettoKosten, firmenhandy, 0);
     const betriebsausgabenGesamt = jaehrlicheKosten + handyNettoKosten + benefitsKosten;
     endePhaseJahr++;
@@ -159,11 +166,6 @@ export function berechneBereich2Jahre(input: Bereich2Input): JahresErgebnis[] {
       verbleibendeJahre,
       state.tilgungsrate
     );
-    const kirchensteuerSatz = state.kirchensteuerSatz ?? 0;
-    let nettoGehalt = berechneNettoGehalt(bruttoGehalt, steuerjahr, kirchensteuerSatz);
-    let einkommensteuer = berechneEinkommensteuer(bruttoGehalt, steuerjahr);
-    let soli = berechneSoli(einkommensteuer, steuerjahr);
-    let kirchensteuer = berechneKirchensteuer(einkommensteuer, kirchensteuerSatz);
 
     const istLetztesBereich2Jahr = i === state.laufzeitJahre;
     if (endeDarlehenEndfaelligAktiv && restdarlehen > 0) {
@@ -174,6 +176,17 @@ export function berechneBereich2Jahre(input: Bereich2Input): JahresErgebnis[] {
       : berechneteDarlehenZinsen;
 
     const privatDarlehenZinsen = privatDarlehenRestschuld * (privatDarlehenZinssatz / 100);
+
+    const grundfreibetrag = getGrundfreibetrag(steuerjahr, state.zusammenveranlagung);
+    let bruttoGehalt = state.entnahmeLeiterAktiv
+      ? Math.max(0, grundfreibetrag - darlehenZinsen - privatDarlehenZinsen)
+      : angefordertesBruttoGehalt;
+
+    const kirchensteuerSatz = state.kirchensteuerSatz ?? 0;
+    let einkommensteuer = berechneEinkommensteuerMitSplitting(bruttoGehalt, steuerjahr, state.zusammenveranlagung);
+    let soli = berechneSoliMitSplitting(einkommensteuer, steuerjahr, state.zusammenveranlagung);
+    let kirchensteuer = berechneKirchensteuer(einkommensteuer, kirchensteuerSatz);
+    let nettoGehalt = Math.max(0, bruttoGehalt - einkommensteuer - soli - kirchensteuer);
 
     const gesamtDarlehenZinsen = darlehenZinsen + privatDarlehenZinsen;
     const gesamtDarlehenZinsenSteuer = berechneDarlehensZinsenSteuer(
@@ -195,17 +208,44 @@ export function berechneBereich2Jahre(input: Bereich2Input): JahresErgebnis[] {
     const holdingSteuerfreibetrag = state.holding?.aktiv
       ? Math.min(0.95, Math.max(0, (state.holding.steuerfreibetragProzent ?? 95) / 100))
       : 0;
-    const { nettoAusschuettung, kstSteuer, ausschuettungsteuer } =
+
+    const gewuenschteAusschuettung = Math.max(0, state.gewinnausschuettung);
+    const einlagenrueckgewaehr = state.einlagekontoNutzungAktiv
+      ? Math.min(einlagekonto, gewuenschteAusschuettung)
+      : 0;
+    einlagekonto = Math.max(0, einlagekonto - einlagenrueckgewaehr);
+    const steuerpflichtigeAusschuettung = Math.max(0, gewuenschteAusschuettung - einlagenrueckgewaehr);
+
+    const verfahren = state.guenstigerpruefungAktiv
+      ? "auto"
+      : (state.ausschuettungVerfahren ?? "auto");
+    const ausschuettungResult =
       berechneNettoAusschuettung(
-        state.gewinnausschuettung,
+        steuerpflichtigeAusschuettung,
         0.15825,
         steuerjahr,
         persönlicherSteuersatz,
         holdingSteuerfreibetrag,
         kirchensteuerSatz,
-        state.ausschuettungVerfahren ?? "auto",
-        state.holding?.beteiligungsquoteProzent ?? 100
+        verfahren,
+        state.holding?.beteiligungsquoteProzent ?? 100,
+        state.zusammenveranlagung,
+        bruttoGehalt + darlehenZinsen + privatDarlehenZinsen
       );
+    const freiwilligeGkvAufDividende = state.freiwilligeGkvAktiv
+      ? berechneFreiwilligeGkvAufAusschuettung(
+          steuerpflichtigeAusschuettung,
+          bruttoGehalt,
+          steuerjahr,
+          anzahlKinder
+        )
+      : 0;
+    const nettoAusschuettung = Math.max(
+      0,
+      einlagenrueckgewaehr + ausschuettungResult.nettoAusschuettung - freiwilligeGkvAufDividende
+    );
+    const kstSteuer = ausschuettungResult.kstSteuer;
+    const ausschuettungsteuer = ausschuettungResult.ausschuettungsteuer;
     const zielnetto = endeDarlehenEndfaelligAktiv ? 0 : (state.zielnettoBereich2 ?? DEFAULT_ZIELNETTO_BEREICH2);
     let beitragspflichtigeEinnahmenGkv = bruttoGehalt + darlehenZinsen + privatDarlehenZinsen + state.gewinnausschuettung;
     let gesetzlicheKrankenversicherungBeitrag = berechneGesetzlicheKrankenversicherungBeitrag(

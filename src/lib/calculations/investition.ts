@@ -113,3 +113,19 @@ export function berechneInvestitionsZusammenfassung(
     jahreswerte,
   };
 }
+
+/**
+ * § 6b EStG reinvestment reserve: when paragraph6bRuecklage is active,
+ * capital gains on qualifying real-estate disposals are rolled over tax-free (0 € immediate tax).
+ */
+export function berechneParagraph6bVeraeusserungsSteuer(
+  veraeusserungsgewinn: number,
+  gmbhSteuersatz: number = 0.29825,
+  paragraph6bRuecklage: boolean = false
+): number {
+  if (paragraph6bRuecklage || veraeusserungsgewinn <= 0) {
+    return 0;
+  }
+  return veraeusserungsgewinn * Math.max(0, gmbhSteuersatz);
+}
+

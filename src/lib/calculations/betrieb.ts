@@ -14,10 +14,13 @@ import {
   DEFAULT_GEWERBESTEUER_SATZ,
   GEWERBESTEUER_FREIBETRAG,
   getEtfTeilfreistellung,
+  getGrundfreibetrag,
+  isDirektaktien,
+  berechneGewStHinzurechnungFinanzierung,
   berechneGmbhSteuerRaten,
   berechneVerlustvortragAnrechnung,
-  berechneEinkommensteuerBetrieb,
-  berechneSoliBetrieb,
+  berechneEinkommensteuerMitSplitting,
+  berechneSoliMitSplitting,
   berechneGesetzlicheKrankenversicherungBeitrag,
   berechneStillerGesellschafterSteuer,
   berechneStillenGesellschafterKosten,
@@ -158,6 +161,10 @@ export function berechneBetriebsErgebnisse(state: BetriebState): JahresErgebnis[
   let aufgelaufeneZinsen = 0;
   let kumulierterCashZuschuss = 0;
   let kumulierterKonsumwert = 0;
+  let ugRuecklage = 0;
+  let kumuliertePensionsrueckstellung = 0;
+  let vorjahrVersteuerterGewinn = 0;
+  let vorjahrSteuerQuote = 0;
 
   // Track investment capital values (compound growth per year)
   const investitionen = state.investitionen ?? [];
@@ -169,7 +176,8 @@ export function berechneBetriebsErgebnisse(state: BetriebState): JahresErgebnis[
 
   for (let jahr = 1; jahr <= state.laufzeitJahre; jahr++) {
     const etfWertVorjahrEnd = sumEtfWert(etfLots);
-    const etfLotsNachWachstum = wachseEtfLots(etfLots, state.etfRendite);
+    const jahresRendite = state.renditeSequenz?.[jahr - 1] ?? state.etfRendite;
+    const etfLotsNachWachstum = wachseEtfLots(etfLots, jahresRendite);
     const etfWertNachWachstum = sumEtfWert(etfLotsNachWachstum);
     const theoretischerEtfErtrag = Math.max(0, etfWertNachWachstum - etfWertVorjahrEnd);
     investitionsKapitalWerte = investitionsKapitalWerte.map((kap, i) =>
@@ -201,10 +209,47 @@ export function berechneBetriebsErgebnisse(state: BetriebState): JahresErgebnis[
     const cashReserveVorInvestition = cashReserve;
     cashReserve += investitionsCashZufluss;
 
-    // Vorabpauschale tax – GmbH uses 80% Teilfreistellung and corporate tax rate (KSt + GewSt)
-    const vorabpauschaleBrutto = berechneVorabpauschale(etfWertVorjahrEnd, etfWertNachWachstum, undefined, state.steuerjahr);
-    // Recompute costs inside the yearly loop so changed expense inputs are reflected directly.
-    const jaehrlicheKosten = berechneBetriebskosten(state.kosten);
+    const direktaktien = isDirektaktien(state.etfFondsTyp);
+    const ausschuettungsRendite = Math.max(0, state.etfAusschuettungsrendite ?? 0);
+    const etfAusschuettung = direktaktien ? 0 : etfWertVorjahrEnd * (ausschuettungsRendite / 100);
+    const direktaktienDividendenAnteil = Math.min(100, Math.max(0, state.direktaktienDividendenAnteil ?? 0)) / 100;
+    const direktaktienBeteiligung = Math.max(0, state.direktaktienBeteiligungProzent ?? 0.01);
+    const direktaktienStreubesitzDividende =
+      direktaktien && direktaktienBeteiligung < 10 && direktaktienDividendenAnteil > 0
+        ? Math.max(0, theoretischerEtfErtrag * direktaktienDividendenAnteil)
+        : 0;
+    cashReserve += etfAusschuettung;
+
+    // Vorabpauschale tax – 0 for Direktaktien (§ 8b KStG); credited by ETF cash distributions
+    const vorabpauschaleBrutto = direktaktien
+      ? 0
+      : Math.max(
+          0,
+          berechneVorabpauschale(etfWertVorjahrEnd, etfWertNachWachstum, undefined, state.steuerjahr) -
+            etfAusschuettung
+        );
+    // Recompute costs inside the yearly loop; optionally exempt IHK-Beitrag for small profits <= 5,200 €
+    let effektiveKosten = state.kosten;
+    if (state.ihkBefreiungAktiv) {
+      const kostenOhneIhk = state.kosten.filter(
+        (k) => !k.bezeichnung.toLowerCase().includes("ihk")
+      );
+      const geschaetzterGewinn =
+        (state.simulierterGewinn ?? 0) - berechneBetriebskosten(kostenOhneIhk);
+      if (geschaetzterGewinn <= 5200) {
+        effektiveKosten = kostenOhneIhk;
+      }
+    }
+    if (state.kleinstGmbhGebuehrenAktiv && etfWertVorjahrEnd <= 350_000) {
+      effektiveKosten = effektiveKosten.map((k) => {
+        const lower = k.bezeichnung.toLowerCase();
+        if (lower.includes("steuerberater") || lower.includes("jahresabschluss") || lower.includes("buchhaltung")) {
+          return { ...k, betrag: Math.min(k.betrag, k.periode === "monatlich" ? 50 : 600) };
+        }
+        return k;
+      });
+    }
+    const jaehrlicheKosten = berechneBetriebskosten(effektiveKosten);
 
     // Phone costs are operating expenses (Betriebsausgabe), deducted from taxable profit.
     const handyConfig = state.firmenhandy ?? DEFAULT_FIRMENHANDY_CONFIG;
@@ -212,6 +257,8 @@ export function berechneBetriebsErgebnisse(state: BetriebState): JahresErgebnis[
     const benefitsKosten = berechneBenefitsKosten(state.benefits);
     const iabJahr = Math.max(0, state.investitionsabzugsbetragJahr ?? 0);
     const iabJaehrlich = jahr === iabJahr ? Math.max(0, state.investitionsabzugsbetrag ?? 0) : 0;
+    const pensionszusageJaehrlich = Math.max(0, state.pensionszusageJaehrlich ?? 0);
+    kumuliertePensionsrueckstellung += pensionszusageJaehrlich;
     const dienstwagenGmbhKosten = berechneDienstwagenGmbhKosten(state.benefits);
     const dienstwagenGeldwerterVorteil = state.benefits.dienstwagen?.aktiv
       ? berechneDienstwagenGeldwerterVorteil(state.benefits.dienstwagen)
@@ -229,7 +276,14 @@ export function berechneBetriebsErgebnisse(state: BetriebState): JahresErgebnis[
       state.stillerGesellschafter,
       simulierterGewinn
     );
-    const betriebsausgabenGesamt = jaehrlicheKosten + handyNettoKosten + benefitsKosten + gehaelterGesamt + stillerGesellschafterKosten + iabJaehrlich;
+    const betriebsausgabenGesamt =
+      jaehrlicheKosten +
+      handyNettoKosten +
+      benefitsKosten +
+      gehaelterGesamt +
+      stillerGesellschafterKosten +
+      iabJaehrlich +
+      pensionszusageJaehrlich;
     const betriebskostenPosten = berechneBetriebskostenPosten(
       state.kosten,
       state.benefits,
@@ -293,11 +347,15 @@ export function berechneBetriebsErgebnisse(state: BetriebState): JahresErgebnis[
         simulierterGewinn + realisierterEtfErtragIter + investitionsGewinnVerlustProJahr - investitionsZinsaufwandProJahr - betriebsausgabenGesamt - jaehrlicheZinsen;
       const { versteuerterGewinn: versteuerterGewinnIter } =
         berechneVerlustvortragAnrechnung(gewinnNachBetriebsausgabenIter, verlustvortrag);
+      const gewStHinzurechnungIter = berechneGewStHinzurechnungFinanzierung(jaehrlicheZinsen);
       const gewerbeertragGewStIter = isAtypischStiller
-        ? Math.max(0, versteuerterGewinnIter - GEWERBESTEUER_FREIBETRAG)
-        : versteuerterGewinnIter;
+        ? Math.max(0, versteuerterGewinnIter + gewStHinzurechnungIter - GEWERBESTEUER_FREIBETRAG)
+        : versteuerterGewinnIter + gewStHinzurechnungIter;
       const gmbhSteuerKstIter = versteuerterGewinnIter > 0 ? versteuerterGewinnIter * effKstGesamt : 0;
-      const gmbhSteuerGewStIter = gewerbeertragGewStIter > 0 ? gewerbeertragGewStIter * effGewerbesteuer : 0;
+      const gmbhSteuerGewStIter =
+        !state.erweiterteGewStKuerzung && gewerbeertragGewStIter > 0
+          ? gewerbeertragGewStIter * effGewerbesteuer
+          : 0;
       const gmbhSteuerIter = gmbhSteuerKstIter + gmbhSteuerGewStIter;
       const benoetigterVerkauf = Math.min(
         etfWertNachWachstum,
@@ -320,28 +378,63 @@ export function berechneBetriebsErgebnisse(state: BetriebState): JahresErgebnis[
     const vorabpauschalesteuer = berechneVorabpauschalesteuer(vorabpauschale, gmbhTeilfreistellung, effGmbhSteuerGesamt, 0, holdingSteuerfreibetrag);
     // gewinnNachBetriebsausgaben is the taxable profit base (after all deductible expenses)
     const gewinnNachBetriebsausgaben =
-      simulierterGewinn + realisierterEtfErtrag + investitionsGewinnVerlustProJahr - investitionsZinsaufwandProJahr - betriebsausgabenGesamt - jaehrlicheZinsen;
+      simulierterGewinn +
+      realisierterEtfErtrag +
+      etfAusschuettung +
+      direktaktienStreubesitzDividende +
+      investitionsGewinnVerlustProJahr -
+      investitionsZinsaufwandProJahr -
+      betriebsausgabenGesamt -
+      jaehrlicheZinsen;
+
+    let verlustruecktragGenutzt = 0;
+    let verlustruecktragErstattung = 0;
+    let effektiverGewinnFuerVortrag = gewinnNachBetriebsausgaben;
+    if (state.verlustruecktragAktiv && gewinnNachBetriebsausgaben < 0 && vorjahrVersteuerterGewinn > 0) {
+      verlustruecktragGenutzt = Math.min(1_000_000, -gewinnNachBetriebsausgaben, vorjahrVersteuerterGewinn);
+      verlustruecktragErstattung = verlustruecktragGenutzt * vorjahrSteuerQuote;
+      effektiverGewinnFuerVortrag = gewinnNachBetriebsausgaben + verlustruecktragGenutzt;
+      cashReserve += verlustruecktragErstattung;
+    }
 
     const {
-      versteuerterGewinn,
+      versteuerterGewinn: versteuerterGewinnBasis,
       verlustVortragGenutzt,
       neuerVerlustvortrag,
-    } = berechneVerlustvortragAnrechnung(gewinnNachBetriebsausgaben, verlustvortrag);
-    verlustvortrag = neuerVerlustvortrag;
+    } = berechneVerlustvortragAnrechnung(effektiverGewinnFuerVortrag, verlustvortrag);
+
+    let versteuerterGewinn = versteuerterGewinnBasis;
+    if (state.verlustruecktragAktiv && verlustVortragGenutzt > 1_000_000 && effektiverGewinnFuerVortrag > 1_000_000) {
+      // § 10d Abs. 2 EStG minimum taxation cap: 1M EUR base + 70 % of excess
+      const maxAbzug = 1_000_000 + (effektiverGewinnFuerVortrag - 1_000_000) * 0.7;
+      if (verlustVortragGenutzt > maxAbzug) {
+        const diff = verlustVortragGenutzt - maxAbzug;
+        versteuerterGewinn += diff;
+        verlustvortrag = neuerVerlustvortrag + diff;
+      } else {
+        verlustvortrag = neuerVerlustvortrag;
+      }
+    } else {
+      verlustvortrag = neuerVerlustvortrag;
+    }
 
     // GmbH taxes (KSt + GewSt) on positive taxable profit after loss carryforward, paid to Finanzamt.
     // For atypisch stiller Gesellschafter, a Mitunternehmerschaft (GmbH & Still) exists,
     // granting a Gewerbesteuer Freibetrag of 24.500 € (§ 11 Abs. 1 S. 3 Nr. 1 GewStG).
+    const gewStHinzurechnung = berechneGewStHinzurechnungFinanzierung(jaehrlicheZinsen);
     const gewerbeertragGewSt = isAtypischStiller
-      ? Math.max(0, versteuerterGewinn - GEWERBESTEUER_FREIBETRAG)
-      : versteuerterGewinn;
+      ? Math.max(0, versteuerterGewinn + gewStHinzurechnung - GEWERBESTEUER_FREIBETRAG)
+      : versteuerterGewinn + gewStHinzurechnung;
     const gmbhSteuerKst = versteuerterGewinn > 0
       ? versteuerterGewinn * effKstGesamt
       : 0;
-    const gmbhSteuerGewSt = gewerbeertragGewSt > 0
-      ? gewerbeertragGewSt * effGewerbesteuer
-      : 0;
-    const gmbhSteuer = gmbhSteuerKst + gmbhSteuerGewSt;
+    const gmbhSteuerGewSt =
+      !state.erweiterteGewStKuerzung && gewerbeertragGewSt > 0
+        ? gewerbeertragGewSt * effGewerbesteuer
+        : 0;
+    const gmbhSteuer = Math.max(0, gmbhSteuerKst + gmbhSteuerGewSt - verlustruecktragErstattung);
+    vorjahrVersteuerterGewinn = Math.max(0, versteuerterGewinn);
+    vorjahrSteuerQuote = versteuerterGewinn > 0 ? (gmbhSteuerKst + gmbhSteuerGewSt) / versteuerterGewinn : 0;
 
     // Tax on realized ETF gain due to selling
     const etfVerkaufssteuer = berechneEtfVerkaufssteuer(realisierterEtfErtrag, gmbhTeilfreistellung, effGmbhSteuerGesamt, 0, holdingSteuerfreibetrag);
@@ -385,11 +478,32 @@ export function berechneBetriebsErgebnisse(state: BetriebState): JahresErgebnis[
     const nettogewinn =
       gewinnNachBetriebsausgaben - gmbhSteuer - vorabpauschalesteuer - etfVerkaufssteuer;
     const gesellschafterBruttoEinkommen = gehaelterGesamt + darlehenszinsJaehrlich + dienstwagenGeldwerterVorteil;
-    const gesellschafterEinkommensteuer = berechneEinkommensteuerBetrieb(gesellschafterBruttoEinkommen, state.steuerjahr);
-    const gesellschafterSoli = berechneSoliBetrieb(gesellschafterEinkommensteuer, state.steuerjahr);
+    const familienAbzug =
+      Math.max(0, Math.floor(state.familienFreibetragPersonen ?? 0)) *
+      getGrundfreibetrag(state.steuerjahr, false);
+    const gesellschafterSteuerbaresEinkommen = Math.max(0, gesellschafterBruttoEinkommen - familienAbzug);
+    const gesellschafterEinkommensteuer = berechneEinkommensteuerMitSplitting(
+      gesellschafterSteuerbaresEinkommen,
+      state.steuerjahr,
+      state.zusammenveranlagung
+    );
+    const gesellschafterSoli = berechneSoliMitSplitting(
+      gesellschafterEinkommensteuer,
+      state.steuerjahr,
+      state.zusammenveranlagung
+    );
     const gesellschafterSteuerGesamt = gesellschafterEinkommensteuer + gesellschafterSoli;
-    const gehaelterEinkommensteuer = berechneEinkommensteuerBetrieb(gehaelterGesamt, state.steuerjahr);
-    const gehaelterSoli = berechneSoliBetrieb(gehaelterEinkommensteuer, state.steuerjahr);
+    const gehaelterSteuerbaresEinkommen = Math.max(0, gehaelterGesamt - familienAbzug);
+    const gehaelterEinkommensteuer = berechneEinkommensteuerMitSplitting(
+      gehaelterSteuerbaresEinkommen,
+      state.steuerjahr,
+      state.zusammenveranlagung
+    );
+    const gehaelterSoli = berechneSoliMitSplitting(
+      gehaelterEinkommensteuer,
+      state.steuerjahr,
+      state.zusammenveranlagung
+    );
     const gehaelterSteuerGesamt = gehaelterEinkommensteuer + gehaelterSoli;
     const gehaelterNetto = gehaelterGesamt - gehaelterSteuerGesamt;
     const darlehenszinsenSteuer = Math.max(0, gesellschafterSteuerGesamt - gehaelterSteuerGesamt);
@@ -432,6 +546,11 @@ export function berechneBetriebsErgebnisse(state: BetriebState): JahresErgebnis[
     const gesamtvermoegen = etfWert + cashReserve + investitionsKapitalGesamt;
     const nettovermoegen = gesamtvermoegen - offenesDarlehen - investitionsKreditRestschuld;
     const haftungskapitalEingeflossen = Math.max(0, state.startkapital) + kumulierterCashZuschuss;
+    const steuerlichesEinlagekonto = kumulierterCashZuschuss;
+    if (state.rechtsform === "ug" && nettogewinn > 0) {
+      const benoetigtesStammkapital = Math.max(0, 25000 - Math.max(0, state.startkapital) - ugRuecklage);
+      ugRuecklage += Math.min(benoetigtesStammkapital, nettogewinn * 0.25);
+    }
 
     ergebnisse.push({
       jahr,
@@ -441,6 +560,13 @@ export function berechneBetriebsErgebnisse(state: BetriebState): JahresErgebnis[
       nettogewinn,
       details: {
         etfWert,
+        etfAusschuettung,
+        direktaktienStreubesitzDividende,
+        steuerlichesEinlagekonto,
+        ugRuecklage,
+        kumuliertePensionsrueckstellung,
+        verlustruecktragGenutzt,
+        gewStHinzurechnung,
         startkapitalEtfWert,
         darlehenEtfWert,
         zuzahlungenEtfWert,

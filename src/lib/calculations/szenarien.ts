@@ -165,3 +165,91 @@ export function erstelleAllePresetSzenarien(
   ];
 }
 
+export function erstelleZeroTaxPresetSzenarien(
+  basisState: CalculatorState
+): CalculatorScenario[] {
+  const etfPur: CalculatorScenario = {
+    id: "etf-pur",
+    name: "ETF-Pur (Minimal-Kosten)",
+    beschreibung: "Reine Thesaurierung: 0 € Gehalt, 0 € Benefits, minimale Fixkosten & Direktaktien (§ 8b KStG).",
+    state: {
+      ...basisState,
+      betrieb: {
+        ...basisState.betrieb,
+        geschaeftsfuehrergehalt: 0,
+        zielnettoGesellschafter: 0,
+        simulierterGewinn: 0,
+        etfFondsTyp: "direktaktien",
+        ihkBefreiungAktiv: true,
+        kosten: [],
+        benefits: {
+          ...basisState.betrieb.benefits,
+          tankgutscheinAktiv: false,
+          essenszuschussAktiv: false,
+          strategieessenAktiv: false,
+          bavAktiv: false,
+          internetPauschaleAktiv: false,
+          vermoegenswirksameLeistungenAktiv: false,
+          dienstwagen: { ...basisState.betrieb.benefits.dienstwagen, aktiv: false },
+        },
+        firmenhandy: {
+          ...(basisState.betrieb.firmenhandy ?? { anschaffungskosten: 1000, restwertQuote: 0.1, ersatzzyklusJahre: 3, aktiv: false }),
+          aktiv: false,
+        },
+      },
+    },
+  };
+
+  const nullSteuerEntnahme: CalculatorScenario = {
+    id: "null-steuer-entnahme",
+    name: "0-€-Steuer-Entnahme",
+    beschreibung: "Entnahme-Leiter im Grundfreibetrag + Einlagekonto + Teileinkünfteverfahren.",
+    state: {
+      ...basisState,
+      ende: {
+        ...basisState.ende,
+        entnahmeLeiterAktiv: true,
+        einlagekontoNutzungAktiv: true,
+        ausschuettungVerfahren: "teileinkuenfte",
+      },
+    },
+  };
+
+  return [etfPur, nullSteuerEntnahme];
+}
+
+export function erstelleStressTestSzenarien(
+  basisState: CalculatorState
+): CalculatorScenario[] {
+  const crashSequenz = [-25, -10, 4, 7, 7, 7, 7, 7, 7, 7];
+  const stagnationSequenz = [0, 1, 1, 0, 2, 7, 7, 7, 7, 7];
+
+  return [
+    {
+      id: "stress-crash-frueh",
+      name: "Stresstest: Früher Crash (-25 % / -10 %)",
+      beschreibung: "Testet Verlustvortrag und 0 € Vorabpauschale bei einem frühen Markteinbruch.",
+      state: {
+        ...basisState,
+        betrieb: {
+          ...basisState.betrieb,
+          renditeSequenz: crashSequenz,
+        },
+      },
+    },
+    {
+      id: "stress-stagnation",
+      name: "Stresstest: 5 Jahre Stagnation",
+      beschreibung: "Testet Fixkosten-Deckung und minimalen Geldeinsatz bei 5 Jahren Seitwärtsmarkt.",
+      state: {
+        ...basisState,
+        betrieb: {
+          ...basisState.betrieb,
+          renditeSequenz: stagnationSequenz,
+        },
+      },
+    },
+  ];
+}
+
+

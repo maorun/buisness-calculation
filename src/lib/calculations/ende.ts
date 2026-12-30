@@ -47,7 +47,11 @@ export {
 
 export {
   berechneHoldingSzenarioVergleich,
+  berechneHoldingReinvestitionsKaskade,
+  berechneHoldingDarlehensRecyclingKaskade,
   type HoldingSzenarioVergleich,
+  type HoldingReinvestitionsKaskadeErgebnis,
+  type HoldingRecyclingErgebnis,
 } from "./ende/holdingVergleich";
 
 export {
@@ -56,9 +60,22 @@ export {
   berechneRestlichesMidijobGehalt,
   berechneFlexibleTilgung,
   berechneDarlehensAuszahlung,
+  berechneGrundfreibetragZeroTaxPayout,
+  berechneMaxSteuerfreieAusschuettungTeileinkuenfte,
+  berechneGehaltEffizienzPunkte,
+  berechneSabbaticalNullSteuerAusschuettung,
+  berechneFreiwilligeGkvAufAusschuettung,
+  berechneGuenstigerpruefungAusschuettung,
+  type GehaltEffizienzPunkt,
 } from "./ende/steuern";
 
-export { berechneParagraph17Steuer, berechneLiquidationsJahr } from "./ende/liquidation";
+export {
+  berechneParagraph17Steuer,
+  berechneSteuerfreiesLiquidationsLimit,
+  berechneLiquidationsJahr,
+  berechneMehrjahresLiquidationsSolver,
+  type MehrjahresLiquidationErgebnis,
+} from "./ende/liquidation";
 import { berechneLiquidationsJahr } from "./ende/liquidation";
 
 /**
@@ -89,7 +106,8 @@ export function berechneEndeErgebnisse(
   anzahlKinder?: number,
   investitionen: InvestitionsPosition[] = [],
   initialInvestitionsKapitalWerte?: number[],
-  initialInvestitionsKreditRestschuldWerte?: number[]
+  initialInvestitionsKreditRestschuldWerte?: number[],
+  initialEinlagekonto: number = 0
 ): JahresErgebnis[] {
   const ergebnisse: JahresErgebnis[] = [];
   const stammkapitalErhoehungEtf = Math.max(0, state.stammkapitalErhoehungEtf ?? 0);
@@ -187,6 +205,7 @@ export function berechneEndeErgebnisse(
     endePhaseJahr,
     kumulierterKonsumwert,
     privatvermoegen,
+    initialEinlagekonto: Math.max(0, initialEinlagekonto) + stammkapitalErhoehungEtf,
     investitionsKapitalWerte,
     investitionsKumulierterGewinnVerlust,
     investitionsKreditRestschuldWerte,

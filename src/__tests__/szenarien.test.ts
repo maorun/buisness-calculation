@@ -93,7 +93,7 @@ describe("Szenarien", () => {
     expect(screen.getByText("Baseline")).toBeInTheDocument();
 
     const presetBtn = screen.getByRole("button", {
-      name: /Presets laden/i,
+      name: /^Presets laden/i,
     });
     fireEvent.click(presetBtn);
     expect(screen.getByText("Realistisch")).toBeInTheDocument();
@@ -121,6 +121,21 @@ describe("Szenarien", () => {
       scenarioIds.push(store.saveScenario(`Szenario ${i}`));
     }
     expect(new Set(scenarioIds).size).toBe(100);
+  });
+
+  it("erstellt Zero-Tax und ETF-Pur Presets mit reduzierten Kosten und Steuern", () => {
+    const { erstelleZeroTaxPresetSzenarien } = require("@/lib/calculations/szenarien");
+    const store = useCalculatorStore.getState();
+    const zeroPresets = erstelleZeroTaxPresetSzenarien({
+      gruendung: store.gruendung,
+      betrieb: store.betrieb,
+      ende: store.ende,
+    });
+    expect(zeroPresets).toHaveLength(2);
+    expect(zeroPresets[0].state.betrieb.kosten).toHaveLength(0);
+    expect(zeroPresets[0].state.betrieb.etfFondsTyp).toBe("direktaktien");
+    expect(zeroPresets[1].state.ende.entnahmeLeiterAktiv).toBe(true);
+    expect(zeroPresets[1].state.ende.einlagekontoNutzungAktiv).toBe(true);
   });
 });
 

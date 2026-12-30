@@ -5,6 +5,7 @@ import {
   TEILFREISTELLUNG_AKTIEN_GMBH,
   berechneKirchensteuer,
   berechneSoli,
+  getGrundfreibetrag,
 } from "../steuer";
 
 /**
@@ -31,6 +32,28 @@ export function berechneParagraph17Steuer(
   const soli = berechneSoli(est, steuerjahr);
   const kist = berechneKirchensteuer(est, kirchensteuerSatz);
   return est + soli + kist;
+}
+
+/**
+ * Computes the maximum liquidation equity (Stammkapital + § 17 Abs. 3 EStG Freibetrag)
+ * that can be liquidated with 0 € § 17 EStG exit tax (assuming no other taxable income).
+ */
+export function berechneSteuerfreiesLiquidationsLimit(
+  stammkapital: number = 25000,
+  steuerjahr?: Steuerjahr,
+  zusammenveranlagung: boolean = false
+): number {
+  const baseStammkapital = Math.max(0, stammkapital);
+  // Up to PARAGRAPH_17_FREIBETRAG (9,060 €), gewinnNachFreibetrag is 0 € regardless of Grundfreibetrag.
+  // Above 9,060 €, 60 % of gain is subject to ESt (0 € up to Grundfreibetrag) as long as gain <= 36,100 €.
+  const grundfreibetrag = getGrundfreibetrag(steuerjahr, zusammenveranlagung);
+  const maxGewinnMitGrundfreibetrag = Math.min(
+    PARAGRAPH_17_FREIBETRAG_GRENZE,
+    PARAGRAPH_17_FREIBETRAG + Math.floor(grundfreibetrag / 0.6)
+  );
+  // Verify exact boundary where Freibetrag phase-out doesn't push zvE above Grundfreibetrag
+  const maxSteuerfreiGewinn = Math.max(PARAGRAPH_17_FREIBETRAG, maxGewinnMitGrundfreibetrag);
+  return baseStammkapital + (berechneParagraph17Steuer(maxSteuerfreiGewinn, 0.42, steuerjahr, 0) === 0 ? maxSteuerfreiGewinn : PARAGRAPH_17_FREIBETRAG);
 }
 
 export interface LiquidationJahrInput {
@@ -125,3 +148,54 @@ export function berechneLiquidationsJahr(input: LiquidationJahrInput): JahresErg
     },
   };
 }
+
+export interface MehrjahresLiquidationErgebnis {
+  vorabAusschuettungProJahr: number;
+  restlicherLiquidationsGewinn: number;
+  mehrjahresSteuer: number;
+  einjahresSteuer: number;
+  steuerersparnis: number;
+}
+
+/**
+ * Splits accumulated GmbH equity into pre-liquidation Grundfreibetrag TEV payouts (0 € tax)
+ * plus a final § 17 EStG liquidation year with § 17 Abs. 3 allowance (up to 9,060 €).
+ */
+export function berechneMehrjahresLiquidationsSolver(
+  eigenkapitalGesamt: number,
+  stammkapital: number = 25_000,
+  vorabJahre: number = 3,
+  persoenlicherSteuersatz: number = 0.42,
+  steuerjahr?: Steuerjahr,
+  zusammenveranlagung: boolean = false
+): MehrjahresLiquidationErgebnis {
+  const ek = Math.max(0, eigenkapitalGesamt);
+  const stamm = Math.max(0, stammkapital);
+  const gesamtGewinn = Math.max(0, ek - stamm);
+  const einjahresSteuer = berechneParagraph17Steuer(
+    gesamtGewinn,
+    persoenlicherSteuersatz,
+    steuerjahr
+  );
+
+  const grundfreibetrag = getGrundfreibetrag(steuerjahr, zusammenveranlagung);
+  const maxSteuerfreiProJahr = grundfreibetrag / 0.6;
+  const jahre = Math.max(0, Math.floor(vorabJahre));
+  const gesamtVorab = Math.min(gesamtGewinn, jahre * maxSteuerfreiProJahr);
+  const vorabAusschuettungProJahr = jahre > 0 ? gesamtVorab / jahre : 0;
+  const restlicherLiquidationsGewinn = Math.max(0, gesamtGewinn - gesamtVorab);
+  const mehrjahresSteuer = berechneParagraph17Steuer(
+    restlicherLiquidationsGewinn,
+    persoenlicherSteuersatz,
+    steuerjahr
+  );
+
+  return {
+    vorabAusschuettungProJahr,
+    restlicherLiquidationsGewinn,
+    mehrjahresSteuer,
+    einjahresSteuer,
+    steuerersparnis: Math.max(0, einjahresSteuer - mehrjahresSteuer),
+  };
+}
+

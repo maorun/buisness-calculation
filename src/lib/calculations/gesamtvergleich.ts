@@ -24,6 +24,30 @@ export interface GesamtvergleichKpi {
   gewinnerText: string;
   zeitraumJahre: number;
   breakEvenJahr: number | null;
+  effektiveSteuerquoteProzent: number;
+}
+
+export function berechneEffektiveSteuerquote(
+  betriebsErgebnisse: JahresErgebnis[],
+  endeErgebnisse: JahresErgebnis[] = []
+): { steuerGesamt: number; bruttogewinnGesamt: number; steuerquoteProzent: number } {
+  const steuerGesamt =
+    betriebsErgebnisse.reduce((s, e) => s + e.steuer, 0) +
+    endeErgebnisse.reduce((s, e) => s + e.steuer, 0);
+  const bruttogewinnGesamt =
+    betriebsErgebnisse.reduce(
+      (s, e) => s + Math.max(0, e.details.theoretischerEtfErtrag ?? 0) + Math.max(0, e.gewinn),
+      0
+    ) +
+    endeErgebnisse.reduce(
+      (s, e) => s + Math.max(0, e.details.theoretischerEtfErtrag ?? 0) + Math.max(0, e.gewinn),
+      0
+    );
+  const steuerquoteProzent =
+    bruttogewinnGesamt > 0.01
+      ? Number(((steuerGesamt / bruttogewinnGesamt) * 100).toFixed(2))
+      : 0;
+  return { steuerGesamt, bruttogewinnGesamt, steuerquoteProzent };
 }
 
 export interface GesamtvergleichZeitreihePunkt {
@@ -153,6 +177,10 @@ export function berechneGesamtvergleichKpi(
     betriebsErgebnisse
   );
   const breakEvenJahr = berechneBreakEvenJahr(zeitreihe);
+  const { steuerquoteProzent: effektiveSteuerquoteProzent } = berechneEffektiveSteuerquote(
+    betriebsErgebnisse,
+    endeErgebnisse
+  );
 
   return {
     gmbhGesamtwert,
@@ -162,6 +190,7 @@ export function berechneGesamtvergleichKpi(
     gewinnerText,
     zeitraumJahre,
     breakEvenJahr,
+    effektiveSteuerquoteProzent,
   };
 }
 

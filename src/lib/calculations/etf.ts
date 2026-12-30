@@ -204,3 +204,101 @@ export function verkaufeEtfLotsSteueroptimal(
     etfGewinn: Math.max(0, etfVerkauf - etfEinstandswertVerkauft),
   };
 }
+
+/**
+ * Tax-loss harvesting helper: prioritizes loss lots (wert < einstandswert) and
+ * pairs them with gain lots up to zielVerkauf to minimize net taxable ETF gain.
+ */
+export function berechneEtfTaxLossHarvesting(
+  lots: EtfLot[],
+  zielVerkauf: number
+): {
+  lots: EtfLot[];
+  etfVerkauf: number;
+  etfEinstandswertVerkauft: number;
+  realisierterVerlust: number;
+  nettoGewinn: number;
+} {
+  const lossFirstIndizes = lots
+    .map((lot, index) => ({ lot, index }))
+    .filter(({ lot }) => lot.wert > MIN_ETF_LOT_WERT)
+    .sort((a, b) => berechneWertsteigerungsanteil(a.lot) - berechneWertsteigerungsanteil(b.lot))
+    .map(({ index }) => index);
+
+  let restVerkauf = Math.max(0, zielVerkauf);
+  let etfVerkauf = 0;
+  let etfEinstandswertVerkauft = 0;
+  const aktualisierteLots = lots.map((lot) => ({ ...lot }));
+
+  for (const lotIndex of lossFirstIndizes) {
+    if (restVerkauf <= 0) break;
+    const lot = aktualisierteLots[lotIndex];
+    if (!lot || lot.wert <= MIN_ETF_LOT_WERT) continue;
+
+    const verkaufsbetrag = Math.min(restVerkauf, lot.wert);
+    const quote = lot.wert > 0 ? verkaufsbetrag / lot.wert : 0;
+    const einstand = lot.einstandswert * quote;
+    lot.wert -= verkaufsbetrag;
+    lot.einstandswert -= einstand;
+
+    restVerkauf -= verkaufsbetrag;
+    etfVerkauf += verkaufsbetrag;
+    etfEinstandswertVerkauft += einstand;
+  }
+
+  const saldo = etfVerkauf - etfEinstandswertVerkauft;
+  return {
+    lots: aktualisierteLots.filter((lot) => lot.wert > MIN_ETF_LOT_WERT),
+    etfVerkauf,
+    etfEinstandswertVerkauft,
+    realisierterVerlust: saldo < 0 ? Math.abs(saldo) : 0,
+    nettoGewinn: Math.max(0, saldo),
+  };
+}
+
+/**
+ * Compares strict FIFO lot disposal against tax-optimal lot disposal.
+ */
+export function vergleicheFifoVsSteueroptimal(
+  lots: EtfLot[],
+  zielVerkauf: number,
+  teilfreistellung: number = TEILFREISTELLUNG_AKTIEN_GMBH,
+  steuersatz: number = GMBH_STEUER_GESAMT,
+  holdingSteuerfreibetrag: number = 0
+): {
+  fifoGewinn: number;
+  steueroptimalGewinn: number;
+  fifoSteuer: number;
+  steueroptimalSteuer: number;
+  ersparnis: number;
+} {
+  const fifoIndizes = lots.map((_, i) => i);
+  const optimalIndizes = sortiereEtfLotIndizesNachSteueroptimierung(lots);
+
+  const fifo = verkaufeEtfLotsSteueroptimal(lots, zielVerkauf, fifoIndizes);
+  const optimal = verkaufeEtfLotsSteueroptimal(lots, zielVerkauf, optimalIndizes);
+
+  const fifoSteuer = berechneEtfVerkaufssteuer(
+    fifo.etfGewinn,
+    teilfreistellung,
+    steuersatz,
+    0,
+    holdingSteuerfreibetrag
+  );
+  const steueroptimalSteuer = berechneEtfVerkaufssteuer(
+    optimal.etfGewinn,
+    teilfreistellung,
+    steuersatz,
+    0,
+    holdingSteuerfreibetrag
+  );
+
+  return {
+    fifoGewinn: fifo.etfGewinn,
+    steueroptimalGewinn: optimal.etfGewinn,
+    fifoSteuer,
+    steueroptimalSteuer,
+    ersparnis: Math.max(0, fifoSteuer - steueroptimalSteuer),
+  };
+}
+

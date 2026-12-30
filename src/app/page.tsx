@@ -9,6 +9,7 @@ import { berechneGesamtvergleichKpi, formatSignedEuro, formatSignedPercent } fro
 import { Steuerannahmen } from "@/components/Steuerannahmen";
 import { SzenarioVergleich } from "@/components/SzenarioVergleich";
 import { SensitivitaetsMatrix } from "@/components/SensitivitaetsMatrix";
+import { SteuerOptimiererPanel } from "@/components/SteuerOptimiererPanel";
 
 type Tab = "gruendung" | "betrieb" | "ende" | "szenarien";
 const COPY_STATUS_RESET_DELAY_MS = 2500;
@@ -114,7 +115,12 @@ export default function Home() {
       tone: gesamtvergleich.breakEvenJahr !== null ? "blue" : "slate",
     },
     { label: "Nettogewinn", value: formatSignedEuro(letztesErgebnis?.nettogewinn ?? 0), tone: "green" },
-    { label: "Steuerlast", value: formatSignedEuro(letztesErgebnis?.steuer ?? 0), tone: "amber" },
+    {
+      label: "Steuerlast",
+      value: formatSignedEuro(letztesErgebnis?.steuer ?? 0),
+      subtext: `Effektive Steuerquote: ${gesamtvergleich.effektiveSteuerquoteProzent.toLocaleString("de-DE", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} %`,
+      tone: "amber",
+    },
     { label: "Liquidität", value: formatSignedEuro(liquiditaet), tone: "violet" },
     { label: "Darlehensentwicklung", value: formatSignedEuro(darlehensentwicklung), tone: "rose" },
     { label: "Annualized Cashflow", value: formatSignedEuro(annualizedCashflow), tone: "slate" },
@@ -476,6 +482,7 @@ export default function Home() {
         )}
         {activeTab === "szenarien" && (
           <div id="tab-panel-szenarien" role="tabpanel" aria-labelledby="tab-szenarien" className="space-y-6">
+            <SteuerOptimiererPanel />
             <SzenarioVergleich />
             <SensitivitaetsMatrix />
           </div>

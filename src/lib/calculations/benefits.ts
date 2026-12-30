@@ -231,6 +231,21 @@ export function berechneEssenszuschussJaehrlich(benefits: BenefitConfig): number
   return proTag * tage;
 }
 
+export function berechneGesundheitsfoerderungJaehrlich(benefits: BenefitConfig): number {
+  if (!(benefits.gesundheitsfoerderungAktiv ?? false)) return 0;
+  return Math.min(Math.max(benefits.gesundheitsfoerderungJaehrlich ?? 0, 0), 600);
+}
+
+export function berechneKinderbetreuungJaehrlich(benefits: BenefitConfig): number {
+  if (!(benefits.kinderbetreuungAktiv ?? false)) return 0;
+  return Math.max(benefits.kinderbetreuungMonatlich ?? 0, 0) * MONATE_PRO_JAHR;
+}
+
+export function berechneMitarbeiterbeteiligungJaehrlich(benefits: BenefitConfig): number {
+  if (!(benefits.mitarbeiterbeteiligungAktiv ?? false)) return 0;
+  return Math.min(Math.max(benefits.mitarbeiterbeteiligungJaehrlich ?? 0, 0), 2_000);
+}
+
 export function berechneKonsumNutzenwertProJahr(
   jahr: number,
   benefits: BenefitConfig,
@@ -247,6 +262,9 @@ export function berechneKonsumNutzenwertProJahr(
     + berechneBavJaehrlich(benefits)
     + berechneInternetPauschaleJaehrlich(benefits)
     + berechneVermoegenswirksameLeistungenJaehrlich(benefits)
+    + berechneGesundheitsfoerderungJaehrlich(benefits)
+    + berechneKinderbetreuungJaehrlich(benefits)
+    + berechneMitarbeiterbeteiligungJaehrlich(benefits)
     + berechneHandyNettoKostenProJahr(jahr, handyConfig)
     + dienstwagenPrivatNutzen;
 }
@@ -263,10 +281,21 @@ export function berechneGmbhKonsumwertProJahr(
   const bavEffektiv = berechneBavJaehrlich(benefits) * (1 - steuerRate);
   const internetEffektiv = berechneInternetPauschaleJaehrlich(benefits) * (1 - steuerRate);
   const vlEffektiv = berechneVermoegenswirksameLeistungenJaehrlich(benefits) * (1 - steuerRate);
+  const gesundheitEffektiv = berechneGesundheitsfoerderungJaehrlich(benefits) * (1 - steuerRate);
+  const kinderEffektiv = berechneKinderbetreuungJaehrlich(benefits) * (1 - steuerRate);
+  const beteiligungEffektiv = berechneMitarbeiterbeteiligungJaehrlich(benefits) * (1 - steuerRate);
   const handyKostenNominal = berechneHandyNettoKostenProJahr(jahr, handyConfig);
   const handyKostenNachVorsteuer = handyKostenNominal / (1 + umsatzsteuerSatz);
   const handyEffektiv = handyKostenNachVorsteuer * (1 - steuerRate);
-  return tankgutscheinEffektiv + essenszuschussEffektiv + bavEffektiv + internetEffektiv + vlEffektiv + handyEffektiv;
+  return tankgutscheinEffektiv
+    + essenszuschussEffektiv
+    + bavEffektiv
+    + internetEffektiv
+    + vlEffektiv
+    + gesundheitEffektiv
+    + kinderEffektiv
+    + beteiligungEffektiv
+    + handyEffektiv;
 }
 
 /**
@@ -304,3 +333,90 @@ export function berechneHandyNettoKostenProJahr(
   const verkaufserloes = config.anschaffungskosten * config.restwertQuote;
   return config.anschaffungskosten - verkaufserloes;
 }
+
+/**
+ * Evaluates net wealth impact of a tax-free benefit:
+ * Steuerersparnis + Konsumwert - Kosten.
+ * Separates wealth-increasing benefits from pure consumption outflows.
+ */
+export function berechneBenefitNettoEffekt(
+  kosten: number,
+  konsumwert: number,
+  gmbhSteuersatz: number = GMBH_STEUER_GESAMT
+): {
+  steuerersparnis: number;
+  nettoEffekt: number;
+  istVorteilhaft: boolean;
+} {
+  const cleanKosten = Math.max(0, kosten);
+  const cleanKonsum = Math.max(0, konsumwert);
+  const steuerersparnis = cleanKosten * Math.max(0, Math.min(1, gmbhSteuersatz));
+  const nettoEffekt = steuerersparnis + cleanKonsum - cleanKosten;
+  return {
+    steuerersparnis,
+    nettoEffekt,
+    istVorteilhaft: nettoEffekt >= 0,
+  };
+}
+
+export interface BenefitEffizienzEintrag {
+  bezeichnung: string;
+  kosten: number;
+  konsumwert: number;
+  nettoNutzenProEuro: number;
+}
+
+/**
+ * Ranks corporate expenses/benefits by private net utility (tax savings + private value) per euro spent.
+ */
+export function bewerteBenefitEffizienz(
+  benefits: BenefitConfig,
+  gmbhSteuersatz: number = GMBH_STEUER_GESAMT
+): BenefitEffizienzEintrag[] {
+  const steuerRate = Math.max(0, Math.min(1, gmbhSteuersatz));
+  const kandidaten: { bezeichnung: string; kosten: number; konsumwert: number }[] = [
+    {
+      bezeichnung: "50-€-Sachbezug (§ 8 Abs. 2 EStG)",
+      kosten: berechneTankgutscheinJaehrlich(benefits),
+      konsumwert: berechneTankgutscheinJaehrlich(benefits),
+    },
+    {
+      bezeichnung: "Essenszuschuss",
+      kosten: berechneEssenszuschussJaehrlich(benefits),
+      konsumwert: berechneEssenszuschussJaehrlich(benefits),
+    },
+    {
+      bezeichnung: "Gesundheitsförderung (§ 3 Nr. 34 EStG)",
+      kosten: berechneGesundheitsfoerderungJaehrlich(benefits),
+      konsumwert: berechneGesundheitsfoerderungJaehrlich(benefits),
+    },
+    {
+      bezeichnung: "Mitarbeiterbeteiligung (§ 3 Nr. 39 EStG)",
+      kosten: berechneMitarbeiterbeteiligungJaehrlich(benefits),
+      konsumwert: berechneMitarbeiterbeteiligungJaehrlich(benefits),
+    },
+    {
+      bezeichnung: "Kinderbetreuung (§ 3 Nr. 33 EStG)",
+      kosten: berechneKinderbetreuungJaehrlich(benefits),
+      konsumwert: berechneKinderbetreuungJaehrlich(benefits),
+    },
+    {
+      bezeichnung: "Strategieessen (70 % abzugsfähig)",
+      kosten: (benefits.strategieessenAktiv ?? true) ? Math.max(0, benefits.strategieessen ?? 0) : 0,
+      konsumwert: ((benefits.strategieessenAktiv ?? true) ? Math.max(0, benefits.strategieessen ?? 0) : 0) * 0.7,
+    },
+  ];
+
+  return kandidaten
+    .filter((k) => k.kosten > 0)
+    .map((k) => {
+      const { nettoEffekt } = berechneBenefitNettoEffekt(k.kosten, k.konsumwert, steuerRate);
+      return {
+        ...k,
+        nettoNutzenProEuro: (k.konsumwert + k.kosten * steuerRate) / k.kosten - 1 + nettoEffekt * 0,
+      };
+    })
+    .sort((a, b) => b.nettoNutzenProEuro - a.nettoNutzenProEuro);
+}
+
+

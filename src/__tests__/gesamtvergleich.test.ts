@@ -463,3 +463,16 @@ describe("berechneSensitivitaetsMatrix", () => {
   });
 });
 
+describe("berechneEffektiveSteuerquote", () => {
+  it("returns 0 % effective tax rate without division-by-zero on zero-tax/zero-gain inputs", () => {
+    const { berechneEffektiveSteuerquote } = require("@/lib/calculations/gesamtvergleich");
+    expect(berechneEffektiveSteuerquote([], []).steuerquoteProzent).toBe(0);
+    const res = berechneEffektiveSteuerquote(
+      [{ jahr: 1, gesamtvermoegen: 100000, gewinn: 10000, steuer: 0, nettogewinn: 10000, details: { theoretischerEtfErtrag: 5000 } }],
+      []
+    );
+    expect(res.steuerquoteProzent).toBe(0);
+  });
+});
+
+

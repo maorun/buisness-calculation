@@ -7,6 +7,8 @@ import {
   berechneDarlehensZinsenSteuer,
   berechneGesetzlicheKrankenversicherungBeitrag,
   berechneGewinnausschuettungsteuer,
+  berechneMaxSteuerfreieAusschuettungTeileinkuenfte,
+  berechneGehaltEffizienzPunkte,
   berechneNettoGehalt,
 } from "@/lib/calculations/ende";
 import { BetriebState, EndeState, JahresErgebnis } from "@/lib/types";
@@ -193,6 +195,57 @@ export function Bereich2Section({
           </div>
         </div>
       )}
+      <div className="mb-4 rounded-lg border border-emerald-200 bg-emerald-50/50 p-3 space-y-2">
+        <p className="text-xs font-semibold text-emerald-900">0-€-Steuer-Entnahme-Optionen</p>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+          <label className="flex items-center gap-2 text-xs text-slate-800 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={ende.entnahmeLeiterAktiv ?? false}
+              onChange={(e) => setEnde({ entnahmeLeiterAktiv: e.target.checked })}
+              className="h-4 w-4 rounded border-gray-300 text-emerald-600"
+            />
+            Entnahme-Leiter (0 € ESt)
+          </label>
+          <label className="flex items-center gap-2 text-xs text-slate-800 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={ende.einlagekontoNutzungAktiv ?? false}
+              onChange={(e) => setEnde({ einlagekontoNutzungAktiv: e.target.checked })}
+              className="h-4 w-4 rounded border-gray-300 text-emerald-600"
+            />
+            Einlagekonto (§ 27 KStG) nutzen
+          </label>
+          <label className="flex items-center gap-2 text-xs text-slate-800 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={ende.zusammenveranlagung ?? false}
+              onChange={(e) => setEnde({ zusammenveranlagung: e.target.checked })}
+              className="h-4 w-4 rounded border-gray-300 text-emerald-600"
+            />
+            Zusammenveranlagung (2× Freibetrag)
+          </label>
+        </div>
+        <p className="text-[11px] text-emerald-800">
+          Steuerfreie Ausschüttung im Teileinkünfteverfahren (0 € ESt bei sonstigen Einkünften = 0 €): bis zu{" "}
+          <strong>
+            {berechneMaxSteuerfreieAusschuettungTeileinkuenfte(
+              betrieb.steuerjahr,
+              ende.zusammenveranlagung
+            ).toLocaleString("de-DE", { maximumFractionDigits: 0 })}{" "}
+            €/Jahr
+          </strong>{" "}
+          · Gehalts-Sweet-Spot (0 % ESt):{" "}
+          <strong>
+            {berechneGehaltEffizienzPunkte(
+              betrieb.steuerjahr,
+              ende.zusammenveranlagung,
+              betrieb.anzahlKinder
+            ).sweetSpot.bruttoGehalt.toLocaleString("de-DE")}{" "}
+            €/Jahr
+          </strong>
+        </p>
+      </div>
       {!endeDarlehenEndfaellig && (
         <div className="mb-4 rounded-lg border border-slate-200 bg-white p-3">
           <p className="text-xs font-medium text-slate-600">

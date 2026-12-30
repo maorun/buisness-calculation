@@ -1,6 +1,6 @@
 "use client";
 
-import { HoldingSzenarioVergleich } from "@/lib/calculations/ende";
+import { HoldingSzenarioVergleich, berechneSteuerfreiesLiquidationsLimit } from "@/lib/calculations/ende";
 import { EndeState } from "@/lib/types";
 import { EndeInputField } from "./EndeFormFields";
 
@@ -180,15 +180,56 @@ export function EndeSetupSection({
             </label>
           </div>
           {ende.liquidationAktiv && (
-            <EndeInputField
-              label="Eingezahltes Stammkapital / Anschaffungskosten"
-              value={ende.liquidationStammkapital ?? 25000}
-              onChange={(v) => setEnde({ liquidationStammkapital: Math.max(0, parseFloat(v) || 0) })}
-              suffix="€"
-              hint="Wird bei Liquidation steuerfrei zurückgezahlt (§ 17 Abs. 2 EStG). Default: 25.000 €."
-              min={0}
-            />
+            <>
+              <EndeInputField
+                label="Eingezahltes Stammkapital / Anschaffungskosten"
+                value={ende.liquidationStammkapital ?? 25000}
+                onChange={(v) => setEnde({ liquidationStammkapital: Math.max(0, parseFloat(v) || 0) })}
+                suffix="€"
+                hint="Wird bei Liquidation steuerfrei zurückgezahlt (§ 17 Abs. 2 EStG). Default: 25.000 €."
+                min={0}
+              />
+              <p className="text-xs text-emerald-700">
+                0-€-Steuer-Liquidationslimit (§ 17 Abs. 3 EStG + Grundfreibetrag): bis zu{" "}
+                <strong>
+                  {berechneSteuerfreiesLiquidationsLimit(
+                    ende.liquidationStammkapital ?? 25000,
+                    undefined,
+                    ende.zusammenveranlagung
+                  ).toLocaleString("de-DE")}{" "}
+                  €
+                </strong>{" "}
+                Rest-Eigenkapital ohne Exit-Steuer.
+              </p>
+            </>
           )}
+          <div className="flex items-center gap-3 pt-2">
+            <input
+              type="checkbox"
+              id="guenstigerpruefungAktiv"
+              checked={ende.guenstigerpruefungAktiv ?? false}
+              onChange={(e) => setEnde({ guenstigerpruefungAktiv: e.target.checked })}
+              className="h-4 w-4 rounded border-gray-300 text-emerald-600"
+            />
+            <label htmlFor="guenstigerpruefungAktiv" className="text-sm text-gray-700">
+              Automatische Günstigerprüfung (§ 32d Abs. 2 Nr. 3 EStG: Abgeltung vs. TEV)
+            </label>
+          </div>
+          <div className="flex items-center gap-3">
+            <input
+              type="checkbox"
+              id="freiwilligeGkvAktiv"
+              checked={ende.freiwilligeGkvAktiv ?? false}
+              onChange={(e) => setEnde({ freiwilligeGkvAktiv: e.target.checked })}
+              className="h-4 w-4 rounded border-gray-300 text-emerald-600"
+            />
+            <label htmlFor="freiwilligeGkvAktiv" className="text-sm text-gray-700">
+              Freiwillige GKV-Beiträge auf Dividenden bei 0-€-Gehalt berücksichtigen
+            </label>
+          </div>
+          <p className="text-xs text-slate-600" title="§ 27 KStG: Rückzahlungen aus dem steuerlichen Einlagekonto mindern zuerst die Anschaffungskosten und sind bis dahin einkommensteuerfrei.">
+            Info (§ 27 KStG): Einlagenrückgewähr ermöglicht steuerfreie Rückzahlung eingezahlter Cash-Zuschüsse vor regulären Dividenden.
+          </p>
         </div>
       </div>
     </>

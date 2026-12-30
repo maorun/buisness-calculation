@@ -3,21 +3,33 @@
 import React from "react";
 import { useCalculatorStore } from "@/store/calculatorStore";
 import { KostenListe } from "./KostenListe";
-import { berechneGesamtkosten } from "@/lib/calculations/gruendung";
+import { berechneGesamtkosten, erstelleUgMusterprotokollKosten } from "@/lib/calculations/gruendung";
 
 export function GruendungSection() {
-  const { gruendung, addGruendungskosten, updateGruendungskosten, removeGruendungskosten } =
+  const { gruendung, setGruendung, setBetrieb, addGruendungskosten, updateGruendungskosten, removeGruendungskosten } =
     useCalculatorStore();
 
   const gesamt = berechneGesamtkosten(gruendung.kosten);
 
   return (
     <div className="space-y-6">
-      <div>
-        <h2 className="text-xl font-bold text-gray-900 mb-1">Gründung</h2>
-        <p className="text-sm text-slate-600">
-          Alle einmaligen Kosten für die GmbH-Gründung
-        </p>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold text-gray-900 mb-1">Gründung</h2>
+          <p className="text-sm text-slate-600">
+            Alle einmaligen Kosten für die GmbH-Gründung
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setGruendung({ rechtsform: "ug", kosten: erstelleUgMusterprotokollKosten(300) });
+            setBetrieb({ rechtsform: "ug", startkapital: 300 });
+          }}
+          className="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 transition-colors"
+        >
+          UG (Musterprotokoll, &lt; 1.000 €)
+        </button>
       </div>
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 md:p-6">
