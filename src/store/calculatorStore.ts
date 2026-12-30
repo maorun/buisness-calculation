@@ -19,12 +19,19 @@ import {
 } from "@/lib/calculations/betrieb";
 import { berechneEndeErgebnisse, berechneHoldingSzenarioVergleich, HoldingSzenarioVergleich } from "@/lib/calculations/ende";
 import { berechneGesamtkosten } from "@/lib/calculations/gruendung";
+import { erstelleAllePresetSzenarien } from "@/lib/calculations/szenarien";
 import { validiereImportPayload } from "@/lib/validations";
 import { JahresErgebnis } from "@/lib/types";
 import { DEFAULT_STEUERJAHR } from "@/lib/parameters";
 
+let idFallbackCounter = 0;
+
 function generateId(): string {
-  return Math.random().toString(36).slice(2, 11);
+  if (typeof globalThis.crypto?.randomUUID === "function") {
+    return globalThis.crypto.randomUUID();
+  }
+  idFallbackCounter += 1;
+  return `id-${idFallbackCounter}`;
 }
 
 const defaultGruendungskosten: KostenPosition[] = [
@@ -150,9 +157,11 @@ interface CalculatorStore extends CalculatorState {
   setBetrieb: (state: Partial<BetriebState>) => void;
   setEnde: (state: Partial<EndeState>) => void;
   loadState: (state: Partial<CalculatorState> & { scenarios?: CalculatorScenario[] }) => void;
+  reset: () => void;
   saveScenario: (name: string, beschreibung?: string) => string;
   loadScenario: (id: string) => void;
   deleteScenario: (id: string) => void;
+  loadPresetScenarios: () => void;
 
   // Kosten list management
   addGruendungskosten: (position: Omit<KostenPosition, "id">) => void;
@@ -235,6 +244,8 @@ export const useCalculatorStore = create<CalculatorStore>()(
     }));
   },
 
+  reset: () => set({ ...initialState, scenarios: presetScenarios() }),
+
   saveScenario: (name, beschreibung) => {
     const id = generateId();
     const state = get();
@@ -244,9 +255,9 @@ export const useCalculatorStore = create<CalculatorStore>()(
         name: name.trim() || `Szenario ${current.scenarios.length + 1}`,
         beschreibung,
         state: {
-          gruendung: structuredClone(state.gruendung),
-          betrieb: structuredClone(state.betrieb),
-          ende: structuredClone(state.ende),
+          gruendung: typeof structuredClone === "function" ? structuredClone(state.gruendung) : JSON.parse(JSON.stringify(state.gruendung)),
+          betrieb: typeof structuredClone === "function" ? structuredClone(state.betrieb) : JSON.parse(JSON.stringify(state.betrieb)),
+          ende: typeof structuredClone === "function" ? structuredClone(state.ende) : JSON.parse(JSON.stringify(state.ende)),
         },
       }],
     }));
@@ -260,6 +271,20 @@ export const useCalculatorStore = create<CalculatorStore>()(
 
   deleteScenario: (id) =>
     set((state) => ({ scenarios: state.scenarios.filter((scenario) => scenario.id !== id) })),
+
+  loadPresetScenarios: () =>
+    set((state) => {
+      const presets = erstelleAllePresetSzenarien({
+        gruendung: state.gruendung,
+        betrieb: state.betrieb,
+        ende: state.ende,
+      });
+      const existingIds = new Set(state.scenarios.map((s) => s.id));
+      const newPresets = presets.filter((p) => !existingIds.has(p.id));
+      return {
+        scenarios: [...state.scenarios, ...newPresets],
+      };
+    }),
 
   addGruendungskosten: (position) =>
     set((state) => ({

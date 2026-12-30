@@ -1,8 +1,18 @@
 import {
+  berechneAlleInvestitionsErgebnisse,
+  berechneBetriebsErgebnisse,
+  berechneGmbhSteuerRaten,
   berechnePrivatVergleichErgebnis,
   berechnePrivatVergleichZeitreihe,
+  DEFAULT_FIRMENHANDY_CONFIG,
+  DEFAULT_GEWERBESTEUER_SATZ,
+  DEFAULT_KOERPERSCHAFTSTEUER_SATZ,
+  DEFAULT_SOLIDARITAETSZUSCHLAG_SATZ,
+  EtfLot,
+  fuegeEtfLotHinzu,
 } from "./betrieb";
-import { BetriebState, JahresErgebnis } from "../types";
+import { berechneEndeErgebnisse } from "./ende";
+import { BetriebState, EndeState, JahresErgebnis } from "../types";
 
 const PERCENT_REFERENCE_EPSILON = 0.01;
 
@@ -233,3 +243,142 @@ export function berechneGesamtvergleichZeitreihe(
     privat: privatZeitreihe[index].gesamtwertMitKonsum,
   }));
 }
+
+export interface SensitivitaetsZelle {
+  renditeDelta: number;
+  etfRendite: number;
+  kostenFaktor: number;
+  vorteil: number;
+  gmbhGesamtwert: number;
+  privatGesamtwert: number;
+}
+
+export interface SensitivitaetsMatrixErgebnis {
+  renditeDeltas: number[];
+  kostenFaktoren: number[];
+  zeilen: {
+    kostenFaktor: number;
+    zellen: SensitivitaetsZelle[];
+  }[];
+}
+
+export function berechneSensitivitaetsMatrix(
+  betrieb: BetriebState,
+  ende: EndeState,
+  renditeDeltas: number[] = [-2, -1, 0, 1, 2],
+  kostenFaktoren: number[] = [0.8, 1.0, 1.2]
+): SensitivitaetsMatrixErgebnis {
+  const zeilen = kostenFaktoren.map((kostenFaktor) => {
+    const zellen = renditeDeltas.map((renditeDelta) => {
+      const etfRendite = Math.max(0, betrieb.etfRendite + renditeDelta);
+      const variierterBetrieb: BetriebState = {
+        ...betrieb,
+        etfRendite,
+        kosten: betrieb.kosten.map((k) => ({
+          ...k,
+          betrag: k.betrag * kostenFaktor,
+        })),
+      };
+      const betriebsErgebnisse = berechneBetriebsErgebnisse(variierterBetrieb);
+      const letztesBetriebsergebnis =
+        betriebsErgebnisse.length > 0
+          ? betriebsErgebnisse[betriebsErgebnisse.length - 1]
+          : undefined;
+      const lastEtfLots = letztesBetriebsergebnis?.etfLots;
+      const cashReserve = letztesBetriebsergebnis?.details.cashReserve ?? 0;
+      let initialEtfInput: EtfLot[] | number;
+      if (lastEtfLots && lastEtfLots.length > 0) {
+        initialEtfInput = lastEtfLots.map((lot) => ({ ...lot }));
+        if (cashReserve > 0) {
+          initialEtfInput = fuegeEtfLotHinzu(initialEtfInput, "zuzahlung", cashReserve);
+        }
+      } else {
+        initialEtfInput = (letztesBetriebsergebnis?.details.etfWert ?? 0) + cashReserve;
+      }
+      const offenesDarlehen =
+        letztesBetriebsergebnis?.details.offenesDarlehen ??
+        Math.max(0, variierterBetrieb.darlehen.betrag);
+      const aufgelaufeneZinsen = letztesBetriebsergebnis?.details.aufgelaufeneZinsen ?? 0;
+      const verlustvortragBetriebEnde =
+        letztesBetriebsergebnis?.details.verlustvortrag ?? 0;
+      const { gmbhSteuerGesamt, kstGesamt, gewerbesteuer } = berechneGmbhSteuerRaten(
+        variierterBetrieb.koerperschaftsteuerSatz ?? DEFAULT_KOERPERSCHAFTSTEUER_SATZ,
+        variierterBetrieb.solidaritaetszuschlagSatz ?? DEFAULT_SOLIDARITAETSZUSCHLAG_SATZ,
+        variierterBetrieb.gewerbesteuerSatz ?? DEFAULT_GEWERBESTEUER_SATZ
+      );
+      const investitionen = variierterBetrieb.investitionen ?? [];
+      let initialInvestitionsKapitalWerte: number[] | undefined;
+      let initialInvestitionsKreditRestschuldWerte: number[] | undefined;
+      if (investitionen.length > 0 && variierterBetrieb.laufzeitJahre > 0) {
+        const investitionsErgebnisse = berechneAlleInvestitionsErgebnisse(
+          investitionen,
+          variierterBetrieb.laufzeitJahre
+        );
+        initialInvestitionsKapitalWerte = investitionsErgebnisse.map(
+          (ergebnis) =>
+            ergebnis.jahreswerte[variierterBetrieb.laufzeitJahre - 1]?.kapital ?? 0
+        );
+        initialInvestitionsKreditRestschuldWerte = investitionsErgebnisse.map(
+          (ergebnis) =>
+            ergebnis.jahreswerte[variierterBetrieb.laufzeitJahre - 1]?.restschuld ?? 0
+        );
+      }
+
+      const endeErgebnisse = berechneEndeErgebnisse(
+        ende,
+        initialEtfInput,
+        offenesDarlehen,
+        variierterBetrieb.darlehen.zinssatz,
+        aufgelaufeneZinsen,
+        variierterBetrieb.darlehen.endfaellig,
+        variierterBetrieb.etfRendite,
+        variierterBetrieb.kosten,
+        {
+          ...variierterBetrieb.benefits,
+          ...ende.benefitAktiv,
+        },
+        {
+          ...(variierterBetrieb.firmenhandy ?? DEFAULT_FIRMENHANDY_CONFIG),
+          aktiv:
+            ende.benefitAktiv?.firmenhandyAktiv ??
+            (variierterBetrieb.firmenhandy?.aktiv ?? DEFAULT_FIRMENHANDY_CONFIG.aktiv),
+        },
+        gmbhSteuerGesamt,
+        kstGesamt,
+        gewerbesteuer,
+        variierterBetrieb.steuerjahr,
+        verlustvortragBetriebEnde,
+        variierterBetrieb.anzahlKinder,
+        investitionen,
+        initialInvestitionsKapitalWerte,
+        initialInvestitionsKreditRestschuldWerte
+      );
+      const kpi = berechneGesamtvergleichKpi(
+        variierterBetrieb,
+        ende.laufzeitJahre,
+        endeErgebnisse,
+        betriebsErgebnisse
+      );
+      return {
+        renditeDelta,
+        etfRendite,
+        kostenFaktor,
+        vorteil: kpi.vorteil,
+        gmbhGesamtwert: kpi.gmbhGesamtwert,
+        privatGesamtwert: kpi.privatGesamtwert,
+      };
+    });
+
+    return {
+      kostenFaktor,
+      zellen,
+    };
+  });
+
+  return {
+    renditeDeltas,
+    kostenFaktoren,
+    zeilen,
+  };
+}
+

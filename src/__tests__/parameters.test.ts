@@ -1,4 +1,4 @@
-import { getSteuerjahrParameter, berechnePvBeitragssatz, STEUERJAHR_PARAMETER, DEFAULT_STEUERJAHR } from "@/lib/parameters";
+import { getSteuerjahrParameter, berechnePvBeitragssatz, STEUERJAHRE, STEUERJAHR_PARAMETER, DEFAULT_STEUERJAHR } from "@/lib/parameters";
 import { berechneEinkommensteuerBetrieb, berechneSoliBetrieb, berechneVorabpauschale, berechneBetriebsErgebnisse } from "@/lib/calculations/betrieb";
 import { berechneEinkommensteuer, berechneSoli, berechneGesetzlicheKrankenversicherungBeitrag, berechneEndeErgebnisse } from "@/lib/calculations/ende";
 import { BetriebState, EndeState } from "@/lib/types";
@@ -265,4 +265,19 @@ describe("End-to-End Simulation with Steuerjahr", () => {
       res2024[0].details.gesetzlicheKrankenversicherungBeitrag
     );
   });
+
+  it("derives STEUERJAHRE dynamically from STEUERJAHR_PARAMETER with valid tax brackets", () => {
+    const keys = Object.keys(STEUERJAHR_PARAMETER).map(Number).sort((a, b) => a - b);
+    expect(STEUERJAHRE).toEqual(keys);
+
+    for (const jahr of STEUERJAHRE) {
+      const p = STEUERJAHR_PARAMETER[jahr];
+      expect(p.jahr).toBe(jahr);
+      expect(p.grundfreibetrag).toBeGreaterThan(0);
+      expect(p.zone1Max).toBeGreaterThan(p.grundfreibetrag);
+      expect(p.zone2Max).toBeGreaterThan(p.zone1Max);
+      expect(p.spitzensteuerStart).toBeGreaterThan(p.zone2Max);
+    }
+  });
 });
+

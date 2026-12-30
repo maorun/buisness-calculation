@@ -2,7 +2,7 @@ import { BetriebState } from "../types";
 import {
   DEFAULT_KAPITALERTRAGSTEUER_SATZ,
   DEFAULT_SPARERPAUSCHBETRAG,
-  TEILFREISTELLUNG_AKTIEN_PRIVAT,
+  getEtfTeilfreistellung,
   berechneSimulierterGewinnSteuerPrivat,
   berechneStillerGesellschafterSteuer,
   berechneStillenGesellschafterKosten,
@@ -192,24 +192,25 @@ function simulierePrivatVergleich(
     }
     kumulierteEntnahmen += entnahmenVorSteuern;
 
+    const { privat: privatTeilfreistellung } = getEtfTeilfreistellung(state.etfFondsTyp);
     const jahresSparerpauschbetrag = Math.max(0, state.sparerpauschbetrag ?? DEFAULT_SPARERPAUSCHBETRAG);
     const sortierteLotIndizes = sortiereEtfLotIndizesNachSteueroptimierung(etfLotsNachWachstum);
     let etfVerkauf = Math.min(etfWertNachWachstum, Math.max(0, entnahmenVorSteuern));
     for (let i = 0; i < MAX_SALE_CONVERGENCE_ITERATIONS; i++) {
       const verkaufIteration = verkaufeEtfLotsSteueroptimal(etfLotsNachWachstum, etfVerkauf, sortierteLotIndizes);
       const vorabpauschale = berechneVorabpauschaleNachEtfVerkauf(vorabpauschaleBrutto, verkaufIteration.etfGewinn);
-      const steuerpflichtigeVorabpauschale = vorabpauschale * (1 - TEILFREISTELLUNG_AKTIEN_PRIVAT);
+      const steuerpflichtigeVorabpauschale = vorabpauschale * (1 - privatTeilfreistellung);
       const genutzterFreibetragVp = Math.min(jahresSparerpauschbetrag, steuerpflichtigeVorabpauschale);
       const vorabpauschalesteuer = berechneVorabpauschalesteuer(
         vorabpauschale,
-        TEILFREISTELLUNG_AKTIEN_PRIVAT,
+        privatTeilfreistellung,
         kapitalertragsteuerRate,
         genutzterFreibetragVp
       );
       const restSparerpauschbetrag = Math.max(0, jahresSparerpauschbetrag - genutzterFreibetragVp);
       const etfVerkaufssteuer = berechneEtfVerkaufssteuer(
         verkaufIteration.etfGewinn,
-        TEILFREISTELLUNG_AKTIEN_PRIVAT,
+        privatTeilfreistellung,
         kapitalertragsteuerRate,
         restSparerpauschbetrag
       );
@@ -226,18 +227,18 @@ function simulierePrivatVergleich(
 
     const verkauf = verkaufeEtfLotsSteueroptimal(etfLotsNachWachstum, etfVerkauf, sortierteLotIndizes);
     const vorabpauschale = berechneVorabpauschaleNachEtfVerkauf(vorabpauschaleBrutto, verkauf.etfGewinn);
-    const steuerpflichtigeVorabpauschale = vorabpauschale * (1 - TEILFREISTELLUNG_AKTIEN_PRIVAT);
+    const steuerpflichtigeVorabpauschale = vorabpauschale * (1 - privatTeilfreistellung);
     const genutzterFreibetragVp = Math.min(jahresSparerpauschbetrag, steuerpflichtigeVorabpauschale);
     const vorabpauschalesteuer = berechneVorabpauschalesteuer(
       vorabpauschale,
-      TEILFREISTELLUNG_AKTIEN_PRIVAT,
+      privatTeilfreistellung,
       kapitalertragsteuerRate,
       genutzterFreibetragVp
     );
     const restSparerpauschbetrag = Math.max(0, jahresSparerpauschbetrag - genutzterFreibetragVp);
     const etfVerkaufssteuer = berechneEtfVerkaufssteuer(
       verkauf.etfGewinn,
-      TEILFREISTELLUNG_AKTIEN_PRIVAT,
+      privatTeilfreistellung,
       kapitalertragsteuerRate,
       restSparerpauschbetrag
     );

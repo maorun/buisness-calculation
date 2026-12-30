@@ -7,6 +7,18 @@ const createJestConfig = nextJest({
 const config = {
   coverageProvider: "v8",
   testEnvironment: "node",
+  collectCoverageFrom: [
+    "src/lib/**/*.{ts,tsx}",
+    "!src/lib/types.ts",
+  ],
+  coverageThreshold: {
+    global: {
+      statements: 70,
+      branches: 60,
+      functions: 70,
+      lines: 70,
+    },
+  },
   moduleNameMapper: {
     "^@/(.*)$": "<rootDir>/src/$1",
   },

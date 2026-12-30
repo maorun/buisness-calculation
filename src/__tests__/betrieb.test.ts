@@ -1715,4 +1715,48 @@ describe("Dienstwagen calculations and checks", () => {
       );
     });
   });
+
+  describe("ETF Teilfreistellung (§ 20 InvStG)", () => {
+    const base: BetriebState = {
+      startkapital: 100000,
+      jaehrlicherCashZuschuss: 0,
+      sparerpauschbetrag: 0,
+      etfRendite: 7,
+      laufzeitJahre: 1,
+      kosten: [{ id: "k1", bezeichnung: "Kosten", betrag: 2000, kategorie: "Sonstiges", periode: "jaehrlich" }],
+      benefits: { tankgutschein: 0, strategieessen: 0, essenszuschussProTag: 0, essenszuschussTageProJahr: 0 },
+      firmenhandy: { ...DEFAULT_FIRMENHANDY_CONFIG, aktiv: false },
+      darlehen: { betrag: 0, zinssatz: 0, monatlicherZuschuss: 0, endfaellig: false },
+    };
+
+    it("taxes 100% of Vorabpauschale and realized gains for bond ETFs (0% Teilfreistellung) in GmbH", () => {
+      const aktienErgebnis = berechneBetriebsErgebnisse({ ...base, etfFondsTyp: "aktien" })[0];
+      const anleihenErgebnis = berechneBetriebsErgebnisse({ ...base, etfFondsTyp: "anleihen" })[0];
+
+      // 80% TFS leaves 20% taxable; 0% TFS leaves 100% taxable (5x Vorabpauschale tax)
+      expect(anleihenErgebnis.details.vorabpauschalesteuer).toBeGreaterThan(
+        aktienErgebnis.details.vorabpauschalesteuer * 4
+      );
+      expect(anleihenErgebnis.details.etfVerkaufssteuer).toBeGreaterThan(
+        aktienErgebnis.details.etfVerkaufssteuer * 4
+      );
+    });
+
+    it("taxes 100% of Vorabpauschale and realized gains for bond ETFs (0% Teilfreistellung) in private path", () => {
+      const privatBase: BetriebState = {
+        ...base,
+        laufzeitJahre: 3,
+        kosten: [],
+      };
+
+      const privatAktien = berechnePrivatVergleichErgebnis({ ...privatBase, etfFondsTyp: "aktien" });
+      const privatAnleihen = berechnePrivatVergleichErgebnis({ ...privatBase, etfFondsTyp: "anleihen" });
+
+      expect(privatAnleihen.kumulierteVorabpauschalesteuer).toBeGreaterThan(
+        privatAktien.kumulierteVorabpauschalesteuer * 1.3
+      );
+      expect(privatAnleihen.gesamtwertMitKonsum).toBeLessThan(privatAktien.gesamtwertMitKonsum);
+    });
+  });
 });
+

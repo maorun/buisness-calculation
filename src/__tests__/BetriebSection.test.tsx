@@ -1,7 +1,7 @@
 /** @jest-environment jsdom */
 
 import React from "react";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { BetriebSection } from "@/components/BetriebSection";
 import { useCalculatorStore } from "@/store/calculatorStore";
 import {
@@ -149,4 +149,29 @@ describe("BetriebSection", () => {
     expect(screen.getByText(new RegExp(`${gesamtvergleich.gewinnerText}.*${formatSignedPercent(gesamtvergleich.vorteilProzent).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`))).toBeTruthy();
     expect(screen.getByText("Gesamtvergleich Betrieb + Ende")).toBeTruthy();
   });
+
+  it("adds Steuerberater & Jahresabschluss cost preset to betrieb.kosten", () => {
+    render(<BetriebSection />);
+    const presetButton = screen.getByRole("button", {
+      name: /\+ Steuerberater \/ Jahresabschluss \(klein: 1\.500 €\)/,
+    });
+    fireEvent.click(presetButton);
+
+    const kosten = useCalculatorStore.getState().betrieb.kosten;
+    expect(kosten.some((k) => k.bezeichnung === "Steuerberater & Jahresabschluss" && k.betrag === 1500)).toBe(true);
+  });
+
+  it("updates gewerbesteuerSatz to 14 % when entering Hebesatz 400 %", () => {
+    render(<BetriebSection />);
+    const hebesatzLabel = screen.getByText("Gewerbesteuer-Hebesatz (%)");
+    const container = hebesatzLabel.closest("div");
+    const input = container?.querySelector("input");
+    expect(input).not.toBeNull();
+
+    fireEvent.change(input!, { target: { value: "450" } });
+    expect(useCalculatorStore.getState().betrieb.gewerbesteuerSatz).toBe(15.75);
+    fireEvent.change(input!, { target: { value: "400" } });
+    expect(useCalculatorStore.getState().betrieb.gewerbesteuerSatz).toBe(14);
+  });
 });
+

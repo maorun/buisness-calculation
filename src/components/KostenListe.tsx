@@ -204,6 +204,33 @@ export function KostenListe({ kosten, onAdd, onUpdate, onRemove, showPeriode = f
           + Hinzufügen
         </button>
       </div>
+
+      {showPeriode && (
+        <div className="flex flex-wrap items-center gap-2 pt-1">
+          <span className="text-xs font-medium text-slate-600">Vorlagen:</span>
+          {[
+            { label: "Steuerberater / Jahresabschluss (klein: 1.500 €)", betrag: 1500 },
+            { label: "Steuerberater / Jahresabschluss (mittel: 2.500 €)", betrag: 2500 },
+            { label: "Steuerberater / Jahresabschluss (komplex: 4.000 €)", betrag: 4000 },
+          ].map((preset) => (
+            <button
+              key={preset.betrag}
+              type="button"
+              onClick={() =>
+                onAdd({
+                  bezeichnung: "Steuerberater & Jahresabschluss",
+                  betrag: preset.betrag,
+                  kategorie: "Steuerberatung",
+                  periode: "jaehrlich",
+                })
+              }
+              className="rounded-lg border border-slate-300 bg-slate-50 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-100 transition-colors"
+            >
+              + {preset.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

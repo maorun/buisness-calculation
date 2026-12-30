@@ -189,7 +189,11 @@ export function getSteuerjahrParameter(jahr?: Steuerjahr, anzahlKinder?: number)
   };
 }
 
+export const STEUERJAHRE: Steuerjahr[] = Object.keys(STEUERJAHR_PARAMETER)
+  .map((key) => Number(key) as Steuerjahr)
+  .sort((a, b) => a - b);
+
 function selectedYear(jahr: Steuerjahr): Steuerjahr {
-  if (jahr === 2024 || jahr === 2025 || jahr === 2026 || jahr === 2027) return jahr;
+  if (jahr in STEUERJAHR_PARAMETER) return jahr;
   return DEFAULT_STEUERJAHR;
 }

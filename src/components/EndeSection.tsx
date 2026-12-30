@@ -6,6 +6,7 @@ import {
   berechneGesamtvergleichKpi,
   berechneGesamtvergleichZeitreihe,
 } from "@/lib/calculations/gesamtvergleich";
+import { berechneRealwert } from "@/lib/calculations/betrieb";
 import { EingabeWarnungen } from "./EingabeWarnungen";
 import { GesamtvergleichTopKpi } from "./ende/GesamtvergleichTopKpi";
 import { EndeSetupSection } from "./ende/EndeSetupSection";
@@ -45,14 +46,42 @@ export function EndeSection() {
     ergebnisse,
     betriebsErgebnisse
   );
-  const vergleichsZeitreihe = React.useMemo(
-    () => berechneGesamtvergleichZeitreihe(betrieb, ende.laufzeitJahre, ergebnisse, betriebsErgebnisse),
-    [betrieb, ende.laufzeitJahre, ergebnisse, betriebsErgebnisse]
-  );
+  const realwerteAnzeigen = betrieb.realwerteAnzeigen ?? false;
+  const inflationsrate = betrieb.inflationsrate ?? 2;
+
+  const vergleichsZeitreihe = React.useMemo(() => {
+    const nominal = berechneGesamtvergleichZeitreihe(betrieb, ende.laufzeitJahre, ergebnisse, betriebsErgebnisse);
+    if (!realwerteAnzeigen || inflationsrate <= 0) {
+      return nominal;
+    }
+    return nominal.map((punkt) => ({
+      jahr: punkt.jahr,
+      gmbh: berechneRealwert(punkt.gmbh, inflationsrate, punkt.jahr),
+      privat: berechneRealwert(punkt.privat, inflationsrate, punkt.jahr),
+    }));
+  }, [betrieb, ende.laufzeitJahre, ergebnisse, betriebsErgebnisse, realwerteAnzeigen, inflationsrate]);
+
   const endeVergleichsZeitreihe = React.useMemo(
     () => vergleichsZeitreihe.slice(betriebsErgebnisse.length),
     [vergleichsZeitreihe, betriebsErgebnisse.length]
   );
+
+  const angezeigteErgebnisse = React.useMemo(() => {
+    if (!realwerteAnzeigen || inflationsrate <= 0) {
+      return ergebnisse;
+    }
+    const offset = betriebsErgebnisse.length;
+    return ergebnisse.map((e) => {
+      const gesamtesJahr = offset + e.jahr;
+      return {
+        ...e,
+        gesamtvermoegen: berechneRealwert(e.gesamtvermoegen, inflationsrate, gesamtesJahr),
+        gewinn: berechneRealwert(e.gewinn, inflationsrate, gesamtesJahr),
+        steuer: berechneRealwert(e.steuer, inflationsrate, gesamtesJahr),
+        nettogewinn: berechneRealwert(e.nettogewinn, inflationsrate, gesamtesJahr),
+      };
+    });
+  }, [ergebnisse, betriebsErgebnisse.length, realwerteAnzeigen, inflationsrate]);
 
   return (
     <div className="space-y-6 pb-28 md:pb-32">
@@ -68,7 +97,7 @@ export function EndeSection() {
         gesamtvergleich={gesamtvergleich}
         vergleichsZeitreihe={vergleichsZeitreihe}
         endeVergleichsZeitreihe={endeVergleichsZeitreihe}
-        ergebnisse={ergebnisse}
+        ergebnisse={angezeigteErgebnisse}
       />
 
       <EndeSetupSection

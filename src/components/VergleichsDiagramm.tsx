@@ -18,6 +18,10 @@ interface VergleichsDiagrammProps {
   title?: string;
   /** Optional note regarding real/nominal valuation or inflation rate. */
   inflationNote?: string;
+  /** Whether to discount displayed chart values by inflation. */
+  realwerteAnzeigen?: boolean;
+  /** Annual inflation rate in percent (e.g. 2 = 2 % p.a.). */
+  inflationsrate?: number;
 }
 
 const WIDTH = 640;
@@ -61,13 +65,35 @@ export function berechneWertebereich(punkte: VergleichsDiagrammPunkt[]): { min: 
   return { min, max };
 }
 
+export function berechneAngezeigtePunkte(
+  punkte: VergleichsDiagrammPunkt[],
+  realwerteAnzeigen?: boolean,
+  inflationsrate: number = 0
+): VergleichsDiagrammPunkt[] {
+  if (!realwerteAnzeigen || inflationsrate <= 0) {
+    return punkte;
+  }
+  return punkte.map((p) => {
+    const faktor = Math.pow(1 + inflationsrate / 100, p.jahr);
+    return {
+      jahr: p.jahr,
+      gmbh: p.gmbh / faktor,
+      privat: p.privat / faktor,
+    };
+  });
+}
+
 export function VergleichsDiagramm({
   punkte,
   breakEvenJahr,
   title = "Entwicklung im Vergleich: GmbH vs. Privat",
   inflationNote,
+  realwerteAnzeigen = false,
+  inflationsrate = 0,
 }: VergleichsDiagrammProps) {
-  if (punkte.length === 0) {
+  const angezeigtePunkte = berechneAngezeigtePunkte(punkte, realwerteAnzeigen, inflationsrate);
+
+  if (angezeigtePunkte.length === 0) {
     return (
       <div>
         <h4 className="text-sm font-semibold text-slate-800 mb-2">{title}</h4>
@@ -76,9 +102,9 @@ export function VergleichsDiagramm({
     );
   }
 
-  const { min, max } = berechneWertebereich(punkte);
-  const jahrMin = punkte[0].jahr;
-  const jahrMax = punkte[punkte.length - 1].jahr;
+  const { min, max } = berechneWertebereich(angezeigtePunkte);
+  const jahrMin = angezeigtePunkte[0].jahr;
+  const jahrMax = angezeigtePunkte[angezeigtePunkte.length - 1].jahr;
   const jahrSpanne = jahrMax - jahrMin || 1;
 
   const xFor = (jahr: number) => PADDING.left + ((jahr - jahrMin) / jahrSpanne) * PLOT_WIDTH;
@@ -86,7 +112,7 @@ export function VergleichsDiagramm({
     PADDING.top + PLOT_HEIGHT - ((wert - min) / (max - min)) * PLOT_HEIGHT;
 
   const linie = (key: "gmbh" | "privat") =>
-    punkte.map((p) => `${xFor(p.jahr).toFixed(2)},${yFor(p[key]).toFixed(2)}`).join(" ");
+    angezeigtePunkte.map((p) => `${xFor(p.jahr).toFixed(2)},${yFor(p[key]).toFixed(2)}`).join(" ");
 
   const yTicks = Array.from({ length: Y_TICKS + 1 }, (_, i) => min + ((max - min) * i) / Y_TICKS);
   const breakEvenX =

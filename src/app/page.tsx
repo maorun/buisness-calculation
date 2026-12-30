@@ -8,6 +8,7 @@ import { useCalculatorStore } from "@/store/calculatorStore";
 import { berechneGesamtvergleichKpi, formatSignedEuro, formatSignedPercent } from "@/lib/calculations/gesamtvergleich";
 import { Steuerannahmen } from "@/components/Steuerannahmen";
 import { SzenarioVergleich } from "@/components/SzenarioVergleich";
+import { SensitivitaetsMatrix } from "@/components/SensitivitaetsMatrix";
 
 type Tab = "gruendung" | "betrieb" | "ende" | "szenarien";
 const COPY_STATUS_RESET_DELAY_MS = 2500;
@@ -55,9 +56,12 @@ export default function Home() {
   const [loadStatus, setLoadStatus] = useState<"idle" | "success" | "error">("idle");
   const [showLoadDialog, setShowLoadDialog] = useState(false);
   const [loadJsonText, setLoadJsonText] = useState("");
+  const [theme, setTheme] = useState<"light" | "dark">("light");
   const resetCopyStatusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resetLoadStatusTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const loadTriggerRef = useRef<HTMLButtonElement | null>(null);
+  const wasLoadDialogOpenRef = useRef(false);
   const gruendung = useCalculatorStore((state) => state.gruendung);
   const betrieb = useCalculatorStore((state) => state.betrieb);
   const ende = useCalculatorStore((state) => state.ende);
@@ -196,6 +200,48 @@ export default function Home() {
     );
   };
 
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const saved = localStorage.getItem("gmbh-kalkulator-theme");
+    const prefersDark =
+      typeof window.matchMedia === "function" &&
+      window.matchMedia("(prefers-color-scheme: dark)").matches;
+    const initialTheme: "light" | "dark" =
+      saved === "dark" || saved === "light" ? saved : prefersDark ? "dark" : "light";
+    setTheme(initialTheme);
+    document.documentElement.classList.toggle("dark", initialTheme === "dark");
+    document.documentElement.classList.toggle("light", initialTheme === "light");
+  }, []);
+
+  const handleToggleTheme = () => {
+    const nextTheme: "light" | "dark" = theme === "dark" ? "light" : "dark";
+    setTheme(nextTheme);
+    if (typeof document !== "undefined") {
+      document.documentElement.classList.toggle("dark", nextTheme === "dark");
+      document.documentElement.classList.toggle("light", nextTheme === "light");
+    }
+    if (typeof localStorage !== "undefined") {
+      localStorage.setItem("gmbh-kalkulator-theme", nextTheme);
+    }
+  };
+
+  useEffect(() => {
+    if (showLoadDialog) {
+      wasLoadDialogOpenRef.current = true;
+      const handleKeyDown = (event: KeyboardEvent) => {
+        if (event.key === "Escape") {
+          setShowLoadDialog(false);
+          setLoadStatus("idle");
+        }
+      };
+      document.addEventListener("keydown", handleKeyDown);
+      return () => document.removeEventListener("keydown", handleKeyDown);
+    } else if (wasLoadDialogOpenRef.current) {
+      wasLoadDialogOpenRef.current = false;
+      loadTriggerRef.current?.focus();
+    }
+  }, [showLoadDialog]);
+
   const handleOpenLoadDialog = () => {
     setLoadJsonText("");
     setLoadStatus("idle");
@@ -239,8 +285,16 @@ export default function Home() {
               <p className="text-xs text-slate-600">Vermögensaufbau via GmbH</p>
             </div>
           </div>
-          <div className="flex flex-col items-end gap-1">
+          <div className="no-print flex flex-col items-end gap-1">
             <div className="flex flex-wrap justify-end gap-2">
+              <button
+                type="button"
+                onClick={handleToggleTheme}
+                aria-label="Farbschema wechseln"
+                className="inline-flex items-center rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 transition-colors"
+              >
+                {theme === "dark" ? "Hellmodus" : "Dunkelmodus"}
+              </button>
               <button
                 type="button"
                 onClick={handleCopyParameters}
@@ -256,6 +310,7 @@ export default function Home() {
                 JSON exportieren
               </button>
               <button
+                ref={loadTriggerRef}
                 type="button"
                 onClick={handleOpenLoadDialog}
                 className="inline-flex items-center rounded-lg border border-green-200 bg-green-50 px-3 py-2 text-xs font-semibold text-green-800 hover:bg-green-100 transition-colors"
@@ -420,8 +475,9 @@ export default function Home() {
           </div>
         )}
         {activeTab === "szenarien" && (
-          <div id="tab-panel-szenarien" role="tabpanel" aria-labelledby="tab-szenarien">
+          <div id="tab-panel-szenarien" role="tabpanel" aria-labelledby="tab-szenarien" className="space-y-6">
             <SzenarioVergleich />
+            <SensitivitaetsMatrix />
           </div>
         )}
       </main>

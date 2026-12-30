@@ -1,6 +1,10 @@
-import { berechneGesamtvergleichKpi, berechneGesamtvergleichZeitreihe } from "@/lib/calculations/gesamtvergleich";
+import {
+  berechneGesamtvergleichKpi,
+  berechneGesamtvergleichZeitreihe,
+  berechneSensitivitaetsMatrix,
+} from "@/lib/calculations/gesamtvergleich";
 import { berechnePrivatVergleichZeitreihe } from "@/lib/calculations/betrieb";
-import { BetriebState, JahresErgebnis } from "@/lib/types";
+import { BetriebState, EndeState, JahresErgebnis } from "@/lib/types";
 
 const basisBetrieb: BetriebState = {
   startkapital: 0,
@@ -393,3 +397,69 @@ describe("berechneGesamtvergleichZeitreihe", () => {
     expect(kpi.breakEvenJahr).toBeNull();
   });
 });
+
+describe("berechneSensitivitaetsMatrix", () => {
+  it("higher ETF returns increase GmbH advantage and higher fixed costs reduce it", () => {
+    const { useCalculatorStore } = require("@/store/calculatorStore");
+    const state = useCalculatorStore.getState();
+    const betrieb: BetriebState = {
+      ...state.betrieb,
+      startkapital: 100000,
+      jaehrlicherCashZuschuss: 0,
+      simulierterGewinn: 100000,
+      persoenlicherGrenzsteuersatz: 45,
+      geschaeftsfuehrergehalt: 0,
+      zielnettoGesellschafter: 0,
+      darlehen: {
+        betrag: 0,
+        zinssatz: 0,
+        monatlicherZuschuss: 0,
+        endfaellig: false,
+      },
+      benefits: {
+        ...state.betrieb.benefits,
+        tankgutscheinAktiv: false,
+        essenszuschussAktiv: false,
+        strategieessenAktiv: false,
+      },
+      firmenhandy: {
+        ...state.betrieb.firmenhandy,
+        aktiv: false,
+      },
+      etfRendite: 7,
+      laufzeitJahre: 15,
+      kosten: [
+        {
+          id: "k1",
+          bezeichnung: "Fixkosten",
+          betrag: 1000,
+          kategorie: "Sonstiges",
+          periode: "jaehrlich",
+        },
+      ],
+    };
+    const ende: EndeState = {
+      ...state.ende,
+      laufzeitJahre: 0,
+    };
+
+    const matrix = berechneSensitivitaetsMatrix(betrieb, ende);
+    expect(matrix.zeilen).toHaveLength(3);
+    expect(matrix.renditeDeltas).toEqual([-2, -1, 0, 1, 2]);
+
+    const basisKostenZeile = matrix.zeilen[1];
+    expect(basisKostenZeile.kostenFaktor).toBe(1);
+    const vorteilNiedrigeRendite = basisKostenZeile.zellen[0].vorteil;
+    const vorteilHoheRendite = basisKostenZeile.zellen[4].vorteil;
+    expect(Number.isFinite(vorteilNiedrigeRendite)).toBe(true);
+    expect(Number.isFinite(vorteilHoheRendite)).toBe(true);
+    expect(vorteilHoheRendite).toBeGreaterThan(vorteilNiedrigeRendite);
+
+    const niedrigeKostenZeile = matrix.zeilen[0];
+    const hoheKostenZeile = matrix.zeilen[2];
+    expect(hoheKostenZeile.zellen[2].vorteil).toBeLessThan(
+      niedrigeKostenZeile.zellen[2].vorteil
+    );
+  });
+});
+

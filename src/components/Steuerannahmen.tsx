@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ABGELTUNGSSTEUER_GESAMT,
   ABGELTUNGSSTEUER,
@@ -14,7 +14,7 @@ import {
   TEILFREISTELLUNG_AKTIEN_PRIVAT,
   DEFAULT_SPARERPAUSCHBETRAG,
 } from "@/lib/calculations/steuer";
-import { STEUERJAHR_PARAMETER } from "@/lib/parameters";
+import { STEUERJAHRE, STEUERJAHR_PARAMETER } from "@/lib/parameters";
 import { useCalculatorStore } from "@/store/calculatorStore";
 
 const percent = (value: number) => `${(value * 100).toLocaleString("de-DE", { maximumFractionDigits: 3 })} %`;
@@ -22,11 +22,32 @@ const euro = (value: number) => `${value.toLocaleString("de-DE")} €`;
 
 export function Steuerannahmen() {
   const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const closeButtonRef = useRef<HTMLButtonElement | null>(null);
+  const wasOpenRef = useRef(false);
   const betrieb = useCalculatorStore((state) => state.betrieb);
+
+  useEffect(() => {
+    if (open) {
+      wasOpenRef.current = true;
+      closeButtonRef.current?.focus();
+      const handleKeyDown = (event: KeyboardEvent) => {
+        if (event.key === "Escape") {
+          setOpen(false);
+        }
+      };
+      document.addEventListener("keydown", handleKeyDown);
+      return () => document.removeEventListener("keydown", handleKeyDown);
+    } else if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      triggerRef.current?.focus();
+    }
+  }, [open]);
 
   return (
     <>
       <button
+        ref={triggerRef}
         type="button"
         onClick={() => setOpen(true)}
         className="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition-colors"
@@ -48,7 +69,13 @@ export function Steuerannahmen() {
                 </h2>
                 <p className="mt-1 text-xs text-slate-600">Stand: 2026/2027 · Änderungen werden je Steuerjahr in den Parametern gepflegt.</p>
               </div>
-              <button type="button" onClick={() => setOpen(false)} className="text-sm font-semibold text-slate-500 hover:text-slate-800" aria-label="Schließen">
+              <button
+                ref={closeButtonRef}
+                type="button"
+                onClick={() => setOpen(false)}
+                className="text-sm font-semibold text-slate-500 hover:text-slate-800"
+                aria-label="Schließen"
+              >
                 ×
               </button>
             </div>
@@ -82,7 +109,7 @@ export function Steuerannahmen() {
                 <table className="w-full text-left text-sm">
                   <thead><tr className="border-b text-xs text-slate-500"><th className="py-2 pr-4">Steuerjahr</th><th className="py-2 pr-4">Basiszins</th><th className="py-2 pr-4">Grundfreibetrag</th><th className="py-2">Soli-Freigrenze (ESt)</th></tr></thead>
                   <tbody>
-                    {([2024, 2025, 2026, 2027] as const).map((jahr) => {
+                    {STEUERJAHRE.map((jahr) => {
                       const parameter = STEUERJAHR_PARAMETER[jahr];
                       return <tr key={jahr} className="border-b border-slate-100"><td className="py-2 pr-4">{jahr}</td><td className="py-2 pr-4">{percent(parameter.basiszins)}</td><td className="py-2 pr-4">{euro(parameter.grundfreibetrag)}</td><td className="py-2">{euro(parameter.soliFreigrenzeEinkommensteuer)}</td></tr>;
                     })}

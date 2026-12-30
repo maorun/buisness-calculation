@@ -203,7 +203,8 @@ export function berechneBereich2Jahre(input: Bereich2Input): JahresErgebnis[] {
         persönlicherSteuersatz,
         holdingSteuerfreibetrag,
         kirchensteuerSatz,
-        state.ausschuettungVerfahren ?? "auto"
+        state.ausschuettungVerfahren ?? "auto",
+        state.holding?.beteiligungsquoteProzent ?? 100
       );
     const zielnetto = endeDarlehenEndfaelligAktiv ? 0 : (state.zielnettoBereich2 ?? DEFAULT_ZIELNETTO_BEREICH2);
     let beitragspflichtigeEinnahmenGkv = bruttoGehalt + darlehenZinsen + privatDarlehenZinsen + state.gewinnausschuettung;

@@ -44,9 +44,13 @@ export function berechneNettoAusschuettung(
   persönlicherSteuersatz: number = 0.42,
   holdingSteuerfreibetrag: number = 0,
   kirchensteuerSatz: number = 0,
-  verfahren: AusschuettungVerfahren = "auto"
+  verfahren: AusschuettungVerfahren = "auto",
+  beteiligungsquoteProzent: number = 100
 ): { nettoAusschuettung: number; kstSteuer: number; ausschuettungsteuer: number } {
-  const effektiveHoldingSteuerfreibetrag = Math.max(0, Math.min(1, holdingSteuerfreibetrag));
+  const effektiveHoldingSteuerfreibetrag =
+    beteiligungsquoteProzent < 10
+      ? 0
+      : Math.max(0, Math.min(1, holdingSteuerfreibetrag));
   const effektiveKstRate = kstRate * (1 - effektiveHoldingSteuerfreibetrag);
   const kstSteuer = gewinnVorKSt * effektiveKstRate;
   const ausschuettung = gewinnVorKSt - kstSteuer;

@@ -58,6 +58,9 @@ export {
   berechneDarlehensAuszahlung,
 } from "./ende/steuern";
 
+export { berechneParagraph17Steuer, berechneLiquidationsJahr } from "./ende/liquidation";
+import { berechneLiquidationsJahr } from "./ende/liquidation";
+
 /**
  * Calculate yearly Ende results.
  * Orchestrates Bereich 1 (settlement year for endfällig loans) and Bereich 2 (regular payout years).
@@ -191,5 +194,32 @@ export function berechneEndeErgebnisse(
   });
 
   ergebnisse.push(...b2Ergebnisse);
+
+  if (state.liquidationAktiv) {
+    const letztesB2 = b2Ergebnisse.at(-1);
+    const letztesErgebnis = ergebnisse.at(-1);
+    const restdarlehen = letztesErgebnis?.details.restdarlehen ?? (endfaellig ? reinvestiertesDarlehen : darlehenRestschuldAnfang);
+    const privatDarlehenBetrag = Math.max(0, state.privatDarlehenBetrag ?? 0);
+    const aktuelleEtfLots: EtfLot[] = letztesB2?.etfLots ?? etfLots;
+    const aktuelleKumulierterKonsumwert =
+      letztesErgebnis?.details.kumulierterKonsumwert ?? kumulierterKonsumwert;
+    const aktuelleJahr = (letztesErgebnis?.jahr ?? 0) + 1;
+
+    ergebnisse.push(
+      berechneLiquidationsJahr({
+        state,
+        endePhaseJahr: aktuelleJahr,
+        etfLots: aktuelleEtfLots,
+        restdarlehen,
+        privatDarlehenBetrag,
+        gmbhSteuerGesamt,
+        steuerjahr,
+        kumulierterKonsumwert: aktuelleKumulierterKonsumwert,
+        investitionsKapitalWerte,
+        investitionsKreditRestschuldWerte,
+      })
+    );
+  }
+
   return ergebnisse;
 }

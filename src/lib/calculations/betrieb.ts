@@ -13,7 +13,7 @@ import {
   DEFAULT_SOLIDARITAETSZUSCHLAG_SATZ,
   DEFAULT_GEWERBESTEUER_SATZ,
   GEWERBESTEUER_FREIBETRAG,
-  TEILFREISTELLUNG_AKTIEN_GMBH,
+  getEtfTeilfreistellung,
   berechneGmbhSteuerRaten,
   berechneVerlustvortragAnrechnung,
   berechneEinkommensteuerBetrieb,
@@ -277,6 +277,7 @@ export function berechneBetriebsErgebnisse(state: BetriebState): JahresErgebnis[
 
     const isAtypischStiller = Boolean(state.stillerGesellschafter?.aktiv && state.stillerGesellschafter?.typ === 'atypisch');
 
+    const { gmbh: gmbhTeilfreistellung } = getEtfTeilfreistellung(state.etfFondsTyp);
     // Solve sale amount iteratively because taxes depend on realized sale gain.
     let etfVerkauf = Math.min(
       etfWertNachWachstum,
@@ -286,8 +287,8 @@ export function berechneBetriebsErgebnisse(state: BetriebState): JahresErgebnis[
       const verkaufIteration = verkaufeEtfLotsSteueroptimal(etfLotsNachWachstum, etfVerkauf, sortierteLotIndizes);
       const realisierterEtfErtragIter = verkaufIteration.etfGewinn;
       const vorabpauschaleIter = berechneVorabpauschaleNachEtfVerkauf(vorabpauschaleBrutto, realisierterEtfErtragIter);
-      const vorabpauschalesteuerIter = berechneVorabpauschalesteuer(vorabpauschaleIter, TEILFREISTELLUNG_AKTIEN_GMBH, effGmbhSteuerGesamt, 0, holdingSteuerfreibetrag);
-      const etfVerkaufssteuerIter = berechneEtfVerkaufssteuer(realisierterEtfErtragIter, TEILFREISTELLUNG_AKTIEN_GMBH, effGmbhSteuerGesamt, 0, holdingSteuerfreibetrag);
+      const vorabpauschalesteuerIter = berechneVorabpauschalesteuer(vorabpauschaleIter, gmbhTeilfreistellung, effGmbhSteuerGesamt, 0, holdingSteuerfreibetrag);
+      const etfVerkaufssteuerIter = berechneEtfVerkaufssteuer(realisierterEtfErtragIter, gmbhTeilfreistellung, effGmbhSteuerGesamt, 0, holdingSteuerfreibetrag);
       const gewinnNachBetriebsausgabenIter =
         simulierterGewinn + realisierterEtfErtragIter + investitionsGewinnVerlustProJahr - investitionsZinsaufwandProJahr - betriebsausgabenGesamt - jaehrlicheZinsen;
       const { versteuerterGewinn: versteuerterGewinnIter } =
@@ -316,7 +317,7 @@ export function berechneBetriebsErgebnisse(state: BetriebState): JahresErgebnis[
     const einstandswertVerkauft = verkauf.etfEinstandswertVerkauft;
     const realisierterEtfErtrag = verkauf.etfGewinn;
     const vorabpauschale = berechneVorabpauschaleNachEtfVerkauf(vorabpauschaleBrutto, realisierterEtfErtrag);
-    const vorabpauschalesteuer = berechneVorabpauschalesteuer(vorabpauschale, TEILFREISTELLUNG_AKTIEN_GMBH, effGmbhSteuerGesamt, 0, holdingSteuerfreibetrag);
+    const vorabpauschalesteuer = berechneVorabpauschalesteuer(vorabpauschale, gmbhTeilfreistellung, effGmbhSteuerGesamt, 0, holdingSteuerfreibetrag);
     // gewinnNachBetriebsausgaben is the taxable profit base (after all deductible expenses)
     const gewinnNachBetriebsausgaben =
       simulierterGewinn + realisierterEtfErtrag + investitionsGewinnVerlustProJahr - investitionsZinsaufwandProJahr - betriebsausgabenGesamt - jaehrlicheZinsen;
@@ -343,7 +344,7 @@ export function berechneBetriebsErgebnisse(state: BetriebState): JahresErgebnis[
     const gmbhSteuer = gmbhSteuerKst + gmbhSteuerGewSt;
 
     // Tax on realized ETF gain due to selling
-    const etfVerkaufssteuer = berechneEtfVerkaufssteuer(realisierterEtfErtrag, TEILFREISTELLUNG_AKTIEN_GMBH, effGmbhSteuerGesamt, 0, holdingSteuerfreibetrag);
+    const etfVerkaufssteuer = berechneEtfVerkaufssteuer(realisierterEtfErtrag, gmbhTeilfreistellung, effGmbhSteuerGesamt, 0, holdingSteuerfreibetrag);
     const gesamtauszahlungen =
       ungedeckteBetriebsausgaben + jaehrlicheZinsen + investitionsCashAbfluss + vorabpauschalesteuer + gmbhSteuer + etfVerkaufssteuer;
     const liquiditaetsabflussOhneEtfVerkauf = Math.min(gesamtauszahlungen, verfuegbareLiquiditaetVorEtfVerkauf);

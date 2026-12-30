@@ -1269,4 +1269,63 @@ describe("berechneEndeErgebnisse", () => {
       );
     });
   });
+
+  describe("GmbH-Liquidation (§ 17 EStG)", () => {
+    it("brings remaining GmbH equity to zero and computes shareholder net liquidation proceeds", () => {
+      const state: EndeState = {
+        geschaeftsfuehrergehalt: 0,
+        stammkapitalErhoehungEtf: 0,
+        gehaltBereich1: 0,
+        teiltilgungBereich1: 0,
+        gewinnausschuettung: 0,
+        persoenlicherSteuersatz: 40,
+        tilgungsrate: 0,
+        laufzeitJahre: 1,
+        zielnettoBereich1: 0,
+        zielnettoBereich2: 0,
+        liquidationAktiv: true,
+        liquidationStammkapital: 25000,
+      };
+
+      const ergebnisse = berechneEndeErgebnisse(state, 150000, 20000);
+      expect(ergebnisse).toHaveLength(2);
+
+      const liquidation = ergebnisse[1];
+      expect(liquidation.details.liquidation).toBe(1);
+      expect(liquidation.gesamtvermoegen).toBe(0);
+      expect(liquidation.details.firmenEtfVermoegen).toBe(0);
+      expect(liquidation.details.firmenNettovermoegen).toBe(0);
+      expect(liquidation.details.restdarlehen).toBe(0);
+      expect(liquidation.details.restlichesEigenkapital).toBeGreaterThan(100000);
+      expect(liquidation.details.liquidationsGewinn).toBeCloseTo(
+        liquidation.details.restlichesEigenkapital - 25000,
+        2
+      );
+      expect(liquidation.details.paragraph17Steuer).toBeGreaterThan(0);
+      expect(liquidation.details.liquidationsNetto).toBeCloseTo(
+        liquidation.details.restlichesEigenkapital -
+          liquidation.details.paragraph17Steuer +
+          liquidation.details.darlehenTilgung,
+        2
+      );
+    });
+  });
+
+  describe("Streubesitzdividenden (§ 8b Abs. 4 KStG)", () => {
+    it("taxes dividends below 10 % threshold at full KSt while capital gains retain 95 % exemption", () => {
+      const qualifiziert = berechneNettoAusschuettung(100000, 0.15825, 2026, 0.42, 0.95, 0, "abgeltung", 10);
+      const streubesitz = berechneNettoAusschuettung(100000, 0.15825, 2026, 0.42, 0.95, 0, "abgeltung", 5);
+
+      expect(qualifiziert.kstSteuer).toBeCloseTo(100000 * 0.15825 * 0.05, 2);
+      expect(streubesitz.kstSteuer).toBeCloseTo(100000 * 0.15825, 2);
+      expect(streubesitz.nettoAusschuettung).toBeLessThan(qualifiziert.nettoAusschuettung);
+
+      const { berechneEffektivenHoldingDividendenFreibetrag, berechneEffektivenHoldingVeraeusserungsFreibetrag } = require("@/lib/calculations/steuer");
+      const holdingStreubesitz = { aktiv: true, steuerfreibetragProzent: 95, beteiligungsquoteProzent: 5 };
+      expect(berechneEffektivenHoldingDividendenFreibetrag(holdingStreubesitz)).toBe(0);
+      expect(berechneEffektivenHoldingVeraeusserungsFreibetrag(holdingStreubesitz)).toBeCloseTo(0.95, 4);
+    });
+  });
 });
+
+

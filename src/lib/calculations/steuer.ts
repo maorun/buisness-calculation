@@ -1,5 +1,5 @@
 import { Steuerjahr, getSteuerjahrParameter } from "../parameters";
-import { StillerGesellschafterConfig } from "../types";
+import { EtfFondsTyp, HoldingConfig, StillerGesellschafterConfig } from "../types";
 
 // German capital gains tax (Abgeltungssteuer) + Solidaritätszuschlag
 export const ABGELTUNGSSTEUER = 0.25;
@@ -14,6 +14,39 @@ export const TEILFREISTELLUNG_AKTIEN_PRIVAT = 0.3;
 export const TEILFREISTELLUNG_AKTIEN_GMBH = 0.8;
 // Backward-compatible alias for existing callsites using the private-person default.
 export const TEILFREISTELLUNG_AKTIEN = TEILFREISTELLUNG_AKTIEN_PRIVAT;
+
+export const ETF_TEILFREISTELLUNG_SAETZE: Record<
+  EtfFondsTyp,
+  { label: string; privat: number; gmbh: number }
+> = {
+  aktien: {
+    label: "Aktien-ETF (80 % GmbH / 30 % Privat)",
+    privat: 0.3,
+    gmbh: 0.8,
+  },
+  misch: {
+    label: "Misch-ETF (40 % GmbH / 15 % Privat)",
+    privat: 0.15,
+    gmbh: 0.4,
+  },
+  immobilien: {
+    label: "Immobilien-ETF (60 % GmbH / 60 % Privat)",
+    privat: 0.6,
+    gmbh: 0.6,
+  },
+  anleihen: {
+    label: "Renten-/Anleihen-ETF (0 % GmbH / 0 % Privat)",
+    privat: 0,
+    gmbh: 0,
+  },
+};
+
+export function getEtfTeilfreistellung(fondsTyp?: EtfFondsTyp): {
+  privat: number;
+  gmbh: number;
+} {
+  return ETF_TEILFREISTELLUNG_SAETZE[fondsTyp ?? "aktien"] ?? ETF_TEILFREISTELLUNG_SAETZE.aktien;
+}
 
 // GmbH Körperschaftsteuer + Soli
 export const KST = 0.15;
@@ -103,6 +136,38 @@ export function berechneGmbhSteuerRaten(
   const gst = Math.max(0, gewerbesteuerSatz) / 100;
   const kstGesamt = kst * (1 + soli);
   return { kstGesamt, gewerbesteuer: gst, gmbhSteuerGesamt: kstGesamt + gst };
+}
+
+/** Derive effective Gewerbesteuer rate (in %) from municipality Hebesatz (in %, e.g. 400 -> 14 %). */
+export function berechneGewerbesteuerAusHebesatz(hebesatz: number): number {
+  const clean = Math.max(0, Number.isFinite(hebesatz) ? hebesatz : 0);
+  return Number(((3.5 * clean) / 100).toFixed(4));
+}
+
+/**
+ * § 8b Abs. 4 KStG: Dividends from participations below 10 % (Streubesitzdividenden)
+ * do not qualify for the 95 % exemption and are taxed at full KSt + GewSt.
+ */
+export function berechneEffektivenHoldingDividendenFreibetrag(
+  holding?: HoldingConfig
+): number {
+  if (!holding?.aktiv) return 0;
+  const quote = holding.beteiligungsquoteProzent ?? 100;
+  if (quote < 10) {
+    return 0;
+  }
+  return Math.max(0, Math.min(1, (holding.steuerfreibetragProzent ?? 95) / 100));
+}
+
+/**
+ * § 8b Abs. 2 / Abs. 3 KStG: Capital gains from share disposals retain the 95 %
+ * exemption regardless of participation threshold.
+ */
+export function berechneEffektivenHoldingVeraeusserungsFreibetrag(
+  holding?: HoldingConfig
+): number {
+  if (!holding?.aktiv) return 0;
+  return Math.max(0, Math.min(1, (holding.steuerfreibetragProzent ?? 95) / 100));
 }
 
 /**

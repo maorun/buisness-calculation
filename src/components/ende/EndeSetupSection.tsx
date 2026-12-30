@@ -91,9 +91,18 @@ export function EndeSetupSection({
           <EndeInputField
             label="Steuerfreibetrag Holding"
             value={ende.holding?.steuerfreibetragProzent ?? 95}
-            onChange={(v) => setEnde({ holding: { aktiv: ende.holding?.aktiv ?? false, steuerfreibetragProzent: Math.max(0, Math.min(100, parseFloat(v) || 0)) } })}
+            onChange={(v) => setEnde({ holding: { ...ende.holding, aktiv: ende.holding?.aktiv ?? false, steuerfreibetragProzent: Math.max(0, Math.min(100, parseFloat(v) || 0)) } })}
             suffix="%"
             hint="Steuerfreier Anteil für Ausschüttungen / Verkaufsgewinne. Default: 95 % entsprechend § 8b KStG."
+            min={0}
+            max={100}
+          />
+          <EndeInputField
+            label="Beteiligungsquote (%)"
+            value={ende.holding?.beteiligungsquoteProzent ?? 100}
+            onChange={(v) => setEnde({ holding: { ...ende.holding, aktiv: ende.holding?.aktiv ?? false, beteiligungsquoteProzent: Math.max(0, Math.min(100, parseFloat(v) || 0)) } })}
+            suffix="%"
+            hint="Ab 10 % Beteiligung: 95 % Steuerfreiheit auch auf Dividenden. Unter 10 % (Streubesitz § 8b Abs. 4 KStG): Dividenden voll steuerpflichtig, Veräußerungsgewinne weiterhin 95 % steuerfrei."
             min={0}
             max={100}
           />
@@ -149,6 +158,37 @@ export function EndeSetupSection({
             <option value={8}>8 % (Bayern / Baden-Württemberg)</option>
             <option value={9}>9 % (übrige Bundesländer)</option>
           </select>
+        </div>
+      </div>
+
+      <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-4 md:p-6">
+        <h3 className="font-semibold text-gray-700 mb-3">GmbH-Liquidation (§ 17 EStG)</h3>
+        <p className="text-xs text-gray-500 mb-4">
+          Optionales abschließendes Liquidationsjahr nach Ende der Auszahlungsphase: Tilgt Restdarlehen, löst das verbleibende GmbH-Eigenkapital vollständig auf und besteuert den Liquidationsgewinn nach § 17 EStG (Teileinkünfteverfahren).
+        </p>
+        <div className="max-w-sm space-y-4">
+          <div className="flex items-center gap-3">
+            <input
+              type="checkbox"
+              id="liquidationAktiv"
+              checked={ende.liquidationAktiv ?? false}
+              onChange={(e) => setEnde({ liquidationAktiv: e.target.checked })}
+              className="h-4 w-4 rounded border-gray-300 text-blue-600"
+            />
+            <label htmlFor="liquidationAktiv" className="text-sm text-gray-700">
+              Abschließende Liquidation simulieren (§ 17 EStG)
+            </label>
+          </div>
+          {ende.liquidationAktiv && (
+            <EndeInputField
+              label="Eingezahltes Stammkapital / Anschaffungskosten"
+              value={ende.liquidationStammkapital ?? 25000}
+              onChange={(v) => setEnde({ liquidationStammkapital: Math.max(0, parseFloat(v) || 0) })}
+              suffix="€"
+              hint="Wird bei Liquidation steuerfrei zurückgezahlt (§ 17 Abs. 2 EStG). Default: 25.000 €."
+              min={0}
+            />
+          )}
         </div>
       </div>
     </>

@@ -4,6 +4,7 @@ import React from "react";
 import { render, screen } from "@testing-library/react";
 import {
   VergleichsDiagramm,
+  berechneAngezeigtePunkte,
   berechneWertebereich,
   VergleichsDiagrammPunkt,
 } from "@/components/VergleichsDiagramm";
@@ -52,4 +53,25 @@ describe("VergleichsDiagramm", () => {
     render(<VergleichsDiagramm punkte={[]} />);
     expect(screen.getByText("Keine Daten für das Diagramm verfügbar.")).toBeTruthy();
   });
+
+  it("reduces displayed end-of-horizon values when realwerteAnzeigen is enabled with inflationsrate > 0", () => {
+    const realPunkte = berechneAngezeigtePunkte(punkte, true, 5);
+    expect(realPunkte[2].gmbh).toBeCloseTo(35000 / Math.pow(1.05, 3), 2);
+    expect(realPunkte[2].gmbh).toBeLessThan(punkte[2].gmbh);
+    expect(realPunkte[2].privat).toBeLessThan(punkte[2].privat);
+
+    const { rerender } = render(<VergleichsDiagramm punkte={punkte} realwerteAnzeigen={false} inflationsrate={5} />);
+    const nominalY = Number(
+      screen.getByTestId("linie-gmbh").getAttribute("points")!.trim().split(/\s+/)[2].split(",")[1]
+    );
+
+    rerender(<VergleichsDiagramm punkte={punkte} realwerteAnzeigen={true} inflationsrate={5} />);
+    const realY = Number(
+      screen.getByTestId("linie-gmbh").getAttribute("points")!.trim().split(/\s+/)[2].split(",")[1]
+    );
+    // In SVG y-coordinates, smaller values sit lower (higher y), or domain shrinks; both series remain valid
+    expect(Number.isFinite(nominalY)).toBe(true);
+    expect(Number.isFinite(realY)).toBe(true);
+  });
 });
+

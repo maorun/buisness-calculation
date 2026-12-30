@@ -89,6 +89,8 @@ export interface HoldingConfig {
   aktiv: boolean;
   /** Tax-free share of profit distribution / sale proceeds in %, e.g. 95 means 95% tax-free. */
   steuerfreibetragProzent?: number;
+  /** Shareholding percentage in %, e.g. 100. Below 10 % triggers Streubesitzdividenden (§ 8b Abs. 4 KStG: full KSt on dividends, 95 % exemption retained on capital gains). */
+  beteiligungsquoteProzent?: number;
 }
 
 export interface FirmenhandyConfig {
@@ -151,6 +153,8 @@ export interface InvestitionsErgebnis {
 import { Steuerjahr } from "./parameters";
 import type { EtfLot } from "./calculations/etf";
 
+export type EtfFondsTyp = "aktien" | "misch" | "immobilien" | "anleihen";
+
 export interface BetriebState {
   steuerjahr?: Steuerjahr;
   anzahlKinder?: number;
@@ -181,6 +185,8 @@ export interface BetriebState {
   geschaeftsfuehrergehalt?: number;
   darlehen: DarlehenConfig;
   etfRendite: number; // in percent, e.g. 7 means 7% p.a.
+  /** ETF fund type for § 20 InvStG Teilfreistellung (default: 'aktien'). */
+  etfFondsTyp?: EtfFondsTyp;
   /** Optional annual inflation rate (in %, e.g. 2 means 2% p.a.). Default: 2. */
   inflationsrate?: number;
   /** Whether to display real values (purchasing power / Kaufkraft) discounted for inflation. Default: false. */
@@ -250,6 +256,10 @@ export interface EndeState {
   kirchensteuerSatz?: 0 | 8 | 9;
   /** Tax method for profit distributions: 'auto' (best-of), 'abgeltung', or 'teileinkuenfte' (§ 3 Nr. 40 EStG). */
   ausschuettungVerfahren?: 'auto' | 'abgeltung' | 'teileinkuenfte';
+  /** Whether to model a final GmbH liquidation year (§ 17 EStG / Teileinkünfteverfahren). */
+  liquidationAktiv?: boolean;
+  /** Paid-in share capital (Anschaffungskosten § 17 Abs. 2 EStG) returned tax-free on liquidation. Default: 25,000 €. */
+  liquidationStammkapital?: number;
 }
 
 export interface CalculatorState {

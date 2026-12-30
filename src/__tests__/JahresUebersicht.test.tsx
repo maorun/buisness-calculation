@@ -2,7 +2,7 @@
 
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
-import { JahresUebersicht } from "@/components/JahresUebersicht";
+import { JahresUebersicht, serializeJahresErgebnisseCsv } from "@/components/JahresUebersicht";
 import { JahresErgebnis } from "@/lib/types";
 
 describe("JahresUebersicht", () => {
@@ -187,4 +187,36 @@ describe("JahresUebersicht", () => {
     expect(screen.getByText("− Verlustvortrag verrechnet")).toBeTruthy();
     expect(screen.getByText("Verbleibender Verlustvortrag")).toBeTruthy();
   });
+
+  it("serializes yearly results to semicolon-separated German CSV and renders export button", () => {
+    const ergebnisse: JahresErgebnis[] = [
+      {
+        jahr: 1,
+        gesamtvermoegen: 100000.5,
+        gewinn: 5000.25,
+        steuer: 1000,
+        nettogewinn: 4000.25,
+        details: { etfGewinn: 0 },
+      },
+      {
+        jahr: 2,
+        gesamtvermoegen: 110000,
+        gewinn: 6000,
+        steuer: 1200,
+        nettogewinn: 4800,
+        details: { etfGewinn: 0 },
+      },
+    ];
+
+    const csv = serializeJahresErgebnisseCsv(ergebnisse);
+    const lines = csv.split("\n");
+    expect(lines).toHaveLength(3);
+    expect(lines[0]).toBe("Jahr;Gewinn nach Kosten (vor St.);Steuern (Finanzamt);Netto-Gewinn;Gesamtvermögen");
+    expect(lines[1]).toBe("Jahr 1;5000,25;1000,00;4000,25;100000,50");
+    expect(lines[2]).toBe("Jahr 2;6000,00;1200,00;4800,00;110000,00");
+
+    render(<JahresUebersicht ergebnisse={ergebnisse} variant="betrieb" />);
+    expect(screen.getByRole("button", { name: "CSV exportieren" })).toBeTruthy();
+  });
 });
+

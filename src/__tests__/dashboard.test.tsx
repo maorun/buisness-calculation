@@ -184,4 +184,35 @@ describe("Dashboard", () => {
       URL.revokeObjectURL = origRevokeObjectURL;
     }
   });
+
+  it("closes Steuerannahmen and Parameter laden dialogs on Escape and restores focus", () => {
+    render(<Home />);
+
+    const steuerBtn = screen.getByRole("button", { name: "Steuerannahmen" });
+    fireEvent.click(steuerBtn);
+    expect(screen.getByRole("dialog", { name: "Steuerannahmen und Modellregeln" })).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Steuerannahmen und Modellregeln" })).toBeNull();
+    expect(document.activeElement).toBe(steuerBtn);
+
+    const loadBtn = screen.getByRole("button", { name: "Parameter laden" });
+    fireEvent.click(loadBtn);
+    expect(screen.getByRole("dialog", { name: "Parameter laden" })).toBeTruthy();
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("dialog", { name: "Parameter laden" })).toBeNull();
+    expect(document.activeElement).toBe(loadBtn);
+  });
+
+  it("toggles light/dark theme class and persists preference in localStorage", () => {
+    render(<Home />);
+    const toggleBtn = screen.getByRole("button", { name: "Farbschema wechseln" });
+    fireEvent.click(toggleBtn);
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
+    expect(localStorage.getItem("gmbh-kalkulator-theme")).toBe("dark");
+
+    fireEvent.click(toggleBtn);
+    expect(document.documentElement.classList.contains("dark")).toBe(false);
+    expect(localStorage.getItem("gmbh-kalkulator-theme")).toBe("light");
+  });
 });
+

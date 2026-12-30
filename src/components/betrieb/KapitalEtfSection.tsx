@@ -6,8 +6,10 @@ import {
   DEFAULT_KOERPERSCHAFTSTEUER_SATZ,
   DEFAULT_SOLIDARITAETSZUSCHLAG_SATZ,
   DEFAULT_SPARERPAUSCHBETRAG,
+  ETF_TEILFREISTELLUNG_SAETZE,
 } from "@/lib/calculations/betrieb";
-import { BetriebState } from "@/lib/types";
+import { berechneGewerbesteuerAusHebesatz } from "@/lib/calculations/steuer";
+import { BetriebState, EtfFondsTyp } from "@/lib/types";
 import { InputField } from "./FormFields";
 
 const DEFAULT_JAEHRLICHER_CASH_ZUSCHUSS = 2400;
@@ -41,6 +43,26 @@ export function KapitalEtfSection({
           suffix="% p.a."
           hint="Durchschnittliche jährliche ETF-Rendite (Default: 7 % nominal)"
         />
+        <div>
+          <label htmlFor="etf-fonds-typ" className="block text-sm font-medium text-gray-700 mb-1">
+            ETF-Fondstyp (§ 20 InvStG)
+          </label>
+          <select
+            id="etf-fonds-typ"
+            value={betrieb.etfFondsTyp ?? "aktien"}
+            onChange={(e) => setBetrieb({ etfFondsTyp: e.target.value as EtfFondsTyp })}
+            className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm bg-white focus:border-blue-500 focus:outline-none"
+          >
+            {(Object.keys(ETF_TEILFREISTELLUNG_SAETZE) as EtfFondsTyp[]).map((typ) => (
+              <option key={typ} value={typ}>
+                {ETF_TEILFREISTELLUNG_SAETZE[typ].label}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1 text-xs text-slate-600">
+            Bestimmt die Teilfreistellung auf Vorabpauschale und realisierte ETF-Gewinne in GmbH und Privatvergleich.
+          </p>
+        </div>
         <InputField
           label="Inflationsrate (% p.a.)"
           value={betrieb.inflationsrate ?? 2}
@@ -130,6 +152,17 @@ export function KapitalEtfSection({
           }
           suffix="%"
           hint="Effektiver Gewerbesteuer-Satz der GmbH (bundesweiter Durchschnitt ca. 14 %)."
+        />
+        <InputField
+          label="Gewerbesteuer-Hebesatz (%)"
+          value={Math.round(((betrieb.gewerbesteuerSatz ?? DEFAULT_GEWERBESTEUER_SATZ) / 3.5) * 100)}
+          onChange={(v) =>
+            setBetrieb({
+              gewerbesteuerSatz: berechneGewerbesteuerAusHebesatz(parseFloat(v) || 0),
+            })
+          }
+          suffix="%"
+          hint="Kommunaler Hebesatz (z. B. 400 % → 14,0 % effektive GewSt über 3,5 % × Hebesatz)."
         />
         <div className="rounded-lg border border-purple-200 bg-purple-50 p-3">
           <label className="flex items-center gap-3 text-sm font-medium text-gray-700">
