@@ -100,6 +100,38 @@ describe("Erweiterte 0-€-Steuer- & Optimierungs-Funktionen", () => {
     expect(berechneMitarbeiterbeteiligungJaehrlich(benefits)).toBe(2000);
     expect(bewerteBenefitEffizienz(benefits).length).toBeGreaterThan(0);
 
+    const { berechneBenefitsKosten, berechneKonsumNutzenwertProJahr } = require("@/lib/calculations/benefits");
+    const kosten2027 = berechneBenefitsKosten(
+      {
+        ...benefits,
+        tankgutscheinAktiv: false,
+        essenszuschussAktiv: false,
+        strategieessenAktiv: false,
+        bavAktiv: true,
+        bavBeitragJaehrlich: 10000,
+      },
+      2027
+    );
+    // 8% of 2027 BBG (106,200) = 8,496 + 600 + 2,400 + 2,000 = 13,496
+    expect(kosten2027).toBe(13496);
+
+    const konsumMitAuto = berechneKonsumNutzenwertProJahr(1, {
+      ...baseBenefits,
+      tankgutscheinAktiv: false,
+      essenszuschussAktiv: false,
+      strategieessenAktiv: false,
+      dienstwagen: {
+        aktiv: true,
+        bruttolistenpreis: 50000,
+        methode: "pauschal",
+        antriebsart: "elektro",
+        jaehrlicheGesamtkosten: 6000,
+        anteilPrivatProzent: 40,
+        entfernungWohnungArbeitsstaetteKm: 0,
+      },
+    }, { aktiv: false, anschaffungskosten: 1000, restwertQuote: 0.1, ersatzzyklusJahre: 3 });
+    expect(konsumMitAuto).toBe(2400);
+
     const st = berechneAtypischStilleVsDarlehen(20000, 25, 14, 20);
     expect(st.genutzterGewStFreibetrag).toBe(20000);
     expect(st.vorteilAtypisch).toBeGreaterThan(0);
