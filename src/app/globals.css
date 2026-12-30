@@ -46,6 +46,10 @@ html.dark .bg-white {
   background-color: var(--surface);
 }
 
+html.dark .bg-white\/95 {
+  background-color: rgba(30, 41, 59, 0.95);
+}
+
 html.dark .bg-gray-50,
 html.dark .bg-slate-50 {
   background-color: var(--background);
@@ -201,6 +205,9 @@ html.dark textarea {
 @media (prefers-color-scheme: dark) {
   html:not(.light) .bg-white {
     background-color: var(--surface);
+  }
+  html:not(.light) .bg-white\/95 {
+    background-color: rgba(30, 41, 59, 0.95);
   }
   html:not(.light) .bg-gray-50,
   html:not(.light) .bg-slate-50 {
